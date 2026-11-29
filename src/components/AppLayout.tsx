@@ -97,7 +97,7 @@ const AppLayout: React.FC = () => {
         <div className="flex-1 overflow-y-auto p-4 space-y-6 no-scrollbar">
           {/* Operations Section */}
           <div className="space-y-1">
-            <p className="px-3 text-[9px] font-bold uppercase tracking-widest text-muted-foreground/80 mb-2">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/85 mb-2">
               Operations
             </p>
             {coreNav.map(({ path, label, icon: Icon, tone }) => {
@@ -146,7 +146,7 @@ const AppLayout: React.FC = () => {
 
           {/* Studio & Settings Section */}
           <div className="space-y-1">
-            <p className="px-3 text-[9px] font-bold uppercase tracking-widest text-muted-foreground/80 mb-2">
+            <p className="px-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/85 mb-2">
               Catalog & Studio
             </p>
             {studioNav.map(({ path, label, icon: Icon, tone }) => {
@@ -240,7 +240,7 @@ const AppLayout: React.FC = () => {
               <h1 className="font-serif text-foreground text-xs font-bold tracking-wide leading-none">
                 OF STUDIO
               </h1>
-              <p className="text-[8px] text-primary uppercase tracking-[0.2em] font-semibold">
+              <p className="text-[10px] text-primary uppercase tracking-[0.18em] font-semibold">
                 manager
               </p>
             </div>
@@ -257,24 +257,27 @@ const AppLayout: React.FC = () => {
               <button
                 onClick={handleSignOut}
                 aria-label="Sign out"
-                className="p-1 text-muted-foreground hover:text-foreground rounded-lg"
+                className="p-2 min-h-[40px] min-w-[40px] flex items-center justify-center text-muted-foreground hover:text-foreground rounded-lg"
               >
-                <LogOut size={15} />
+                <LogOut size={16} />
               </button>
             </div>
           )}
         </header>
 
         {/* Content Viewport */}
-        <main className="flex-1 p-4 md:p-8 lg:p-10 pb-24 md:pb-10 overflow-y-auto no-scrollbar">
+        <main className="flex-1 p-4 md:p-8 lg:p-10 pb-[calc(5.75rem+env(safe-area-inset-bottom))] md:pb-10 overflow-y-auto no-scrollbar">
           <Outlet />
         </main>
 
         {/* ============================================================ */}
         {/* MOBILE BOTTOM NAVIGATION BAR (< md)                          */}
         {/* ============================================================ */}
-        <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-40">
-          <div className="flex justify-around items-center py-2 px-1 max-w-md mx-auto">
+        <nav
+          aria-label="Mobile primary navigation"
+          className="md:hidden fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border z-40 pb-[env(safe-area-inset-bottom)]"
+        >
+          <div className="flex justify-around items-center py-1.5 px-1 max-w-md mx-auto">
             {mobilePrimaryNav.map(({ path, label, icon: Icon }) => {
               const active = isNavActive(path);
               return (
@@ -285,12 +288,12 @@ const AppLayout: React.FC = () => {
                     navigate(path);
                   }}
                   className={cn(
-                    'flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-all',
+                    'flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 min-h-[44px] min-w-[52px] rounded-xl transition-all',
                     active ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
                   )}
                 >
                   <Icon size={19} strokeWidth={active ? 2.5 : 1.75} />
-                  <span className="text-[8px] font-semibold uppercase tracking-wider">{label}</span>
+                  <span className="text-[10px] font-semibold uppercase tracking-wider leading-none">{label}</span>
                 </button>
               );
             })}
@@ -299,12 +302,12 @@ const AppLayout: React.FC = () => {
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className={cn(
-                'flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl transition-all',
+                'flex flex-col items-center justify-center gap-0.5 px-3 py-1.5 min-h-[44px] min-w-[52px] rounded-xl transition-all',
                 mobileMenuOpen ? 'text-primary' : 'text-muted-foreground hover:text-foreground'
               )}
             >
               {mobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
-              <span className="text-[8px] font-semibold uppercase tracking-wider">More</span>
+              <span className="text-[10px] font-semibold uppercase tracking-wider leading-none">More</span>
             </button>
           </div>
         </nav>

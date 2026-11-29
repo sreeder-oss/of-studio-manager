@@ -60,17 +60,45 @@
 }
 
 @layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
   * {
     @apply border-border;
   }
 
   body {
     @apply bg-background text-foreground;
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Open Sans', sans-serif;
+    overflow-x: hidden;
+    caret-color: hsl(var(--primary));
+  }
+
+  ::selection {
+    background-color: hsl(var(--primary) / 0.28);
+    color: hsl(var(--foreground));
   }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'DM Serif Display', serif;
+  }
+}
+
+/* Prevent iOS Safari auto-zoom on form controls */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
@@ -79,7 +107,10 @@
     font-family: 'DM Serif Display', serif;
   }
   .font-sans {
-    font-family: 'Outfit', sans-serif;
+    font-family: 'Open Sans', sans-serif;
+  }
+  .font-mono {
+    font-family: 'IBM Plex Mono', monospace;
   }
   .no-scrollbar::-webkit-scrollbar {
     display: none;

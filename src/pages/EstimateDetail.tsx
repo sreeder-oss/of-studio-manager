@@ -317,37 +317,68 @@ const EstimateDetail: React.FC = () => {
         )}
 
         <div className="space-y-2 mb-4">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Line Items</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Line Items</p>
           {priceRows ? (
-            <div className="bg-accent rounded-xl border border-border overflow-x-auto">
-              <table className="w-full text-[11px]">
-                <thead>
-                  <tr className="text-[9px] uppercase tracking-widest text-muted-foreground border-b border-border">
-                    <th className="text-left p-2 font-bold">Description</th>
-                    <th className="text-right p-2 font-bold">Qty</th>
-                    <th className="text-left p-2 font-bold">Unit</th>
-                    <th className="text-right p-2 font-bold">Rate</th>
-                    <th className="text-right p-2 font-bold">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {priceRows.map((r, i) => r.kind === 'service' ? (
-                    <tr key={i} className="border-t border-border/60">
-                      <td className="p-2 text-foreground">{r.description}{r.note && <p className="text-[10px] text-muted-foreground">{r.note}</p>}</td>
-                      <td className="p-2 text-right text-foreground">{r.qty.toLocaleString()}</td>
-                      <td className="p-2 text-foreground">{r.unit}</td>
-                      <td className="p-2 text-right text-foreground">{money(r.rate)}</td>
-                      <td className="p-2 text-right font-bold text-foreground">{money(r.amount)}</td>
+            <>
+              {/* Mobile stacked cards (< sm) */}
+              <div className="sm:hidden space-y-2">
+                {priceRows.map((r, i) => r.kind === 'service' ? (
+                  <div key={i} className="bg-accent rounded-xl p-3 border border-border space-y-1">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-xs font-semibold text-foreground leading-snug">{r.description}</p>
+                      <p className="text-xs font-bold font-mono tabular-nums text-primary shrink-0">{money(r.amount)}</p>
+                    </div>
+                    {r.note && <p className="text-[11px] text-muted-foreground">{r.note}</p>}
+                    <p className="text-[11px] font-mono tabular-nums text-muted-foreground">
+                      {r.qty.toLocaleString()} {r.unit} × {money(r.rate)}
+                    </p>
+                  </div>
+                ) : (
+                  <div
+                    key={i}
+                    className={`rounded-xl px-3 py-2 border flex items-center justify-between gap-3 ${
+                      r.kind === 'materials'
+                        ? 'bg-accent/50 border-border/60 text-muted-foreground italic'
+                        : 'bg-accent border-border text-foreground font-semibold'
+                    }`}
+                  >
+                    <span className="text-[11px]">{r.description}</span>
+                    <span className="text-xs font-mono tabular-nums shrink-0">{money(r.amount)}</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop / Tablet table (sm:+) */}
+              <div className="hidden sm:block bg-accent rounded-xl border border-border overflow-x-auto">
+                <table className="w-full text-xs tabular-nums">
+                  <thead>
+                    <tr className="text-[10px] uppercase tracking-widest text-muted-foreground border-b border-border">
+                      <th className="text-left p-2.5 font-bold">Description</th>
+                      <th className="text-right p-2.5 font-bold">Qty</th>
+                      <th className="text-left p-2.5 font-bold">Unit</th>
+                      <th className="text-right p-2.5 font-bold">Rate</th>
+                      <th className="text-right p-2.5 font-bold">Amount</th>
                     </tr>
-                  ) : (
-                    <tr key={i} className={r.kind === 'other' ? 'border-t border-border/60' : ''}>
-                      <td colSpan={4} className={`p-2 ${r.kind === 'materials' ? 'pl-6 italic text-muted-foreground' : 'text-foreground'}`}>{r.description}</td>
-                      <td className={`p-2 text-right ${r.kind === 'materials' ? 'text-muted-foreground' : 'font-bold text-foreground'}`}>{money(r.amount)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {priceRows.map((r, i) => r.kind === 'service' ? (
+                      <tr key={i} className="border-t border-border/60">
+                        <td className="p-2.5 text-foreground">{r.description}{r.note && <p className="text-[11px] text-muted-foreground">{r.note}</p>}</td>
+                        <td className="p-2.5 text-right text-foreground font-mono">{r.qty.toLocaleString()}</td>
+                        <td className="p-2.5 text-foreground">{r.unit}</td>
+                        <td className="p-2.5 text-right text-foreground font-mono">{money(r.rate)}</td>
+                        <td className="p-2.5 text-right font-bold text-foreground font-mono">{money(r.amount)}</td>
+                      </tr>
+                    ) : (
+                      <tr key={i} className={r.kind === 'other' ? 'border-t border-border/60' : ''}>
+                        <td colSpan={4} className={`p-2.5 ${r.kind === 'materials' ? 'pl-6 italic text-muted-foreground' : 'text-foreground'}`}>{r.description}</td>
+                        <td className={`p-2.5 text-right font-mono ${r.kind === 'materials' ? 'text-muted-foreground' : 'font-bold text-foreground'}`}>{money(r.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           ) : items.length === 0 ? (
             <p className="text-muted-foreground text-[11px] italic">No line items.</p>
           ) : items.map((item: any, i: number) => (

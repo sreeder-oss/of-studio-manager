@@ -56,8 +56,8 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.6';
-export const HANDBOOK_LAST_UPDATED = 'November 27, 2026';
+export const HANDBOOK_VERSION = 'v1.7';
+export const HANDBOOK_LAST_UPDATED = 'November 29, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
@@ -529,6 +529,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-11-29',
+    version: 'v1.7',
+    summary:
+      'Phase 1 Impeccable + Brand Ontology Audit fixes: restored Open Sans body typography, enabled viewport-fit=cover & pinch-zoom accessibility, added 16px mobile input anti-zoom rules, safe-area-inset-bottom padding on mobile nav & floating AI button, 44px mobile touch targets, and stacked mobile cards on EstimateDetail.',
+    chaptersUpdated: ['01', '06'],
+  },
   {
     date: '2026-11-27',
     version: 'v1.6',
