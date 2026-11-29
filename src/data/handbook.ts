@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.7';
+export const HANDBOOK_VERSION = 'v1.8';
 export const HANDBOOK_LAST_UPDATED = 'November 29, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -529,6 +529,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-11-29',
+    version: 'v1.8',
+    summary:
+      'Phase 2 Impeccable Craft Polish: unified Dashboard Studio Modules with custom StudioIcons, added Visualizer & Handbook quick launch, enforced tabular-nums on financial figures, converted invoice alert rows to accessible buttons, and hardened BeforeAfterSlider touch-cancel & Escape exit.',
+    chaptersUpdated: ['01', '04'],
+  },
   {
     date: '2026-11-29',
     version: 'v1.7',

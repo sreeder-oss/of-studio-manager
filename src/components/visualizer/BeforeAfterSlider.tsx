@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Columns2, Eye, Maximize2, Minimize2, SplitSquareHorizontal } from 'lucide-react';
 
 export type CompareMode = 'split' | 'before' | 'after' | 'side';
@@ -13,7 +13,17 @@ export const BeforeAfterSlider: React.FC<Props> = ({ beforeUrl, afterUrl, captio
   const [mode, setMode] = useState<CompareMode>(afterUrl ? 'split' : 'before');
   const [splitPct, setSplitPct] = useState(50);
   const [fullscreen, setFullscreen] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const stageRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!fullscreen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFullscreen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [fullscreen]);
 
   const updateFromClientX = (clientX: number) => {
     const el = stageRef.current;
@@ -25,13 +35,21 @@ export const BeforeAfterSlider: React.FC<Props> = ({ beforeUrl, afterUrl, captio
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!afterUrl || mode !== 'split') return;
+    setIsDragging(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     updateFromClientX(e.clientX);
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!afterUrl || mode !== 'split' || e.buttons === 0) return;
+    if (!afterUrl || mode !== 'split' || (!isDragging && e.buttons === 0)) return;
     updateFromClientX(e.clientX);
+  };
+
+  const handlePointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    setIsDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
   };
 
   const activeMode: CompareMode = afterUrl ? mode : 'before';
@@ -115,6 +133,9 @@ export const BeforeAfterSlider: React.FC<Props> = ({ beforeUrl, afterUrl, captio
           tabIndex={0}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerEnd}
+          onPointerCancel={handlePointerEnd}
+          onLostPointerCapture={() => setIsDragging(false)}
           onKeyDown={(e) => {
             if (activeMode !== 'split') return;
             if (e.key === 'ArrowLeft') setSplitPct((p) => Math.max(0, p - 5));

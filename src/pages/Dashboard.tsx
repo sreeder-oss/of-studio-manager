@@ -1,23 +1,27 @@
 import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Users,
-  FolderKanban,
-  FileText,
-  FileSpreadsheet,
-  Receipt,
-  PieChart,
   ArrowRight,
   Plus,
   Camera,
   DollarSign,
   TrendingUp,
   AlertCircle,
-  Clock,
-  Sparkles,
   ChevronRight,
-  Mail,
+  FileText,
+  FolderKanban,
 } from 'lucide-react';
+import {
+  ContactsIcon,
+  EstimatesIcon,
+  HandbookIcon,
+  InvoicesIcon,
+  OutreachIcon,
+  ProjectsIcon,
+  ReceiptsIcon,
+  TaxSummaryIcon,
+  VisualizerIcon,
+} from '@/components/icons/StudioIcons';
 import { useQuery } from '@tanstack/react-query';
 import { useInvoices, type DbInvoice } from '@/hooks/useInvoices';
 import { useEstimates } from '@/hooks/useEstimates';
@@ -27,7 +31,6 @@ import { useContacts } from '@/hooks/useContacts';
 import { useAuthReady } from '@/hooks/useAuthReady';
 import { supabase } from '@/integrations/supabase/client';
 import { todayLocal } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
 
 const fmt = (n: number) => `$${Number(n || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtShort = (n: number) => `$${Math.round(Number(n || 0)).toLocaleString()}`;
@@ -39,7 +42,7 @@ const Dashboard: React.FC = () => {
   const { data: invoices = [], isLoading: loadingInvoices } = useInvoices();
   const { data: estimates = [], isLoading: loadingEstimates } = useEstimates();
   const { data: projects = [], isLoading: loadingProjects } = useProjects();
-  const { data: receipts = [], isLoading: loadingReceipts } = useReceipts();
+  const { data: receipts = [] } = useReceipts();
   const { data: contacts = [] } = useContacts();
 
   const currentYear = todayLocal().slice(0, 4);
@@ -117,114 +120,120 @@ const Dashboard: React.FC = () => {
       countLabel: unpaidInvoices.length > 0 ? `${unpaidInvoices.length} unpaid` : `${invoices.length} total`,
       amountLabel: unpaidInvoices.length > 0 ? fmt(totalUnpaidBalance) : 'All paid',
       description: 'Track receivables, recorded deposits & ledger payments.',
-      icon: FileSpreadsheet,
+      icon: InvoicesIcon,
       path: '/invoices',
-      color: 'from-amber-500/20',
-      badgeColor: unpaidInvoices.length > 0 ? 'bg-amber-500/10 text-amber-500 border-amber-500/30' : 'bg-primary/10 text-primary border-primary/30',
+      tone: 'green' as const,
+      badgeColor: unpaidInvoices.length > 0 ? 'bg-[#d9a441]/12 text-[#d9a441] border-[#d9a441]/35' : 'bg-primary/10 text-primary border-primary/30',
     },
     {
       title: 'Estimates',
       countLabel: `${openEstimates.length} active`,
       amountLabel: fmt(totalPipeline),
       description: 'Price book proposals, Marmorino, microcement & limewash bids.',
-      icon: FileText,
+      icon: EstimatesIcon,
       path: '/estimates',
-      color: 'from-emerald-500/20',
-      badgeColor: 'bg-emerald-500/10 text-emerald-500 border-emerald-500/30',
+      tone: 'green' as const,
+      badgeColor: 'bg-primary/10 text-primary border-primary/30',
     },
     {
       title: 'Projects',
       countLabel: `${activeProjects.length} in progress`,
       amountLabel: `${biddingProjects.length} bidding`,
-      description: 'Track commercial jobs, change orders, documents & photos.',
-      icon: FolderKanban,
+      description: 'Site-walk workspaces, change orders, concepts & photos.',
+      icon: ProjectsIcon,
       path: '/projects',
-      color: 'from-violet-500/20',
-      badgeColor: 'bg-violet-500/10 text-violet-500 border-violet-500/30',
+      tone: 'green' as const,
+      badgeColor: 'bg-primary/10 text-primary border-primary/30',
     },
     {
       title: 'Receipts',
       countLabel: `${yearReceipts.length} in ${currentYear}`,
       amountLabel: fmt(ytdDeductibleExpenses),
       description: 'Camera capture & OCR expense tracking by category.',
-      icon: Receipt,
+      icon: ReceiptsIcon,
       path: '/receipts',
-      color: 'from-blue-500/20',
-      badgeColor: 'bg-blue-500/10 text-blue-500 border-blue-500/30',
+      tone: 'gold' as const,
+      badgeColor: 'bg-[#d9a441]/12 text-[#d9a441] border-[#d9a441]/35',
     },
     {
       title: 'Contacts',
       countLabel: `${clientCount} active clients`,
       amountLabel: `${potentialClientCount} in Outreach`,
-      description: 'Active clients & trade vendors for bids, projects, and invoicing.',
-      icon: Users,
+      description: 'Active clients, middlemen & trade vendors for live jobs.',
+      icon: ContactsIcon,
       path: '/contacts',
-      color: 'from-primary/20',
-      badgeColor: 'bg-primary/10 text-primary border-primary/30',
+      tone: 'gold' as const,
+      badgeColor: 'bg-[#d9a441]/12 text-[#d9a441] border-[#d9a441]/35',
     },
     {
       title: 'Tax Summary',
       countLabel: `${currentYear} Schedule C`,
       amountLabel: ytdNet >= 0 ? `+${fmt(ytdNet)}` : fmt(ytdNet),
       description: 'Annual revenue vs. deductible expenses with CSV export.',
-      icon: PieChart,
+      icon: TaxSummaryIcon,
       path: '/reports/tax',
-      color: 'from-rose-500/20',
-      badgeColor: 'bg-rose-500/10 text-rose-500 border-rose-500/30',
+      tone: 'gold' as const,
+      badgeColor: 'bg-[#d9a441]/12 text-[#d9a441] border-[#d9a441]/35',
     },
   ];
 
   return (
     <div className="animate-fade-in max-w-5xl mx-auto space-y-6 pb-20">
-      {/* Header & Quick Action Row */}
+      {/* Tier 1: Header & Studio Quick Launch */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-serif text-foreground tracking-tight">Studio Dashboard</h2>
-          <p className="text-[11px] text-muted-foreground uppercase tracking-[0.2em] font-semibold mt-0.5">
-            Organic Finishes LLC • Live Financial Snapshot
+          <p className="text-[11px] text-muted-foreground uppercase tracking-[0.18em] font-semibold mt-0.5">
+            Organic Finishes LLC · Sand Springs &amp; Tulsa
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => navigate('/estimates/new')}
-            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-widest shadow-glow hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest shadow-glow hover:opacity-90 transition-opacity"
           >
             <Plus size={14} /> New Estimate
           </button>
           <button
-            onClick={() => navigate('/outreach')}
-            className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-warning/50 text-foreground px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
+            onClick={() => navigate('/visualizer')}
+            className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-primary/45 text-foreground px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
           >
-            <Mail size={14} className="text-warning" /> Outreach
+            <VisualizerIcon size={15} className="text-primary" /> Visualizer
+          </button>
+          <button
+            onClick={() => navigate('/outreach')}
+            className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-[#d9a441]/50 text-foreground px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
+          >
+            <OutreachIcon size={15} className="text-[#d9a441]" /> Outreach
           </button>
           <button
             onClick={() => navigate('/receipts?scan=1')}
-            className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-primary/40 text-foreground px-3.5 py-2 rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
+            className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-[#d9a441]/50 text-foreground px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
           >
-            <Camera size={14} className="text-primary" /> Scan Receipt
+            <Camera size={14} className="text-[#d9a441]" /> Scan Receipt
           </button>
         </div>
       </div>
 
-      {/* 4 Main Numbers / KPI Grid */}
+      {/* Tier 2: Financial Pulse KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* Unpaid Invoices */}
         <button
           onClick={() => navigate('/invoices')}
-          className="bg-card border border-border hover:border-amber-500/40 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
+          className="bg-card border border-border hover:border-[#d9a441]/45 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Unpaid Invoices</span>
-            <div className="h-7 w-7 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Unpaid Invoices</span>
+            <div className="h-7 w-7 rounded-lg bg-[#d9a441]/12 flex items-center justify-center text-[#d9a441]">
               <DollarSign size={14} />
             </div>
           </div>
           <div>
-            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold">
+            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold tabular-nums">
               {loadingInvoices ? '—' : fmt(totalUnpaidBalance)}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
-              <span className={`inline-block w-1.5 h-1.5 rounded-full ${unpaidInvoices.length > 0 ? 'bg-amber-500' : 'bg-primary'}`} />
+            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
+              <span className={`inline-block w-1.5 h-1.5 rounded-full ${unpaidInvoices.length > 0 ? 'bg-[#d9a441]' : 'bg-primary'}`} />
               {unpaidInvoices.length} awaiting payment
             </p>
           </div>
@@ -233,20 +242,20 @@ const Dashboard: React.FC = () => {
         {/* Pipeline Estimates */}
         <button
           onClick={() => navigate('/estimates')}
-          className="bg-card border border-border hover:border-emerald-500/40 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
+          className="bg-card border border-border hover:border-primary/45 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Active Pipeline</span>
-            <div className="h-7 w-7 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-500">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Active Pipeline</span>
+            <div className="h-7 w-7 rounded-lg bg-primary/12 flex items-center justify-center text-primary">
               <FileText size={14} />
             </div>
           </div>
           <div>
-            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold">
+            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold tabular-nums">
               {loadingEstimates ? '—' : fmt(totalPipeline)}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
-              <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1.5">
+              <span className="inline-block w-1.5 h-1.5 rounded-full bg-primary" />
               {openEstimates.length} active estimate{openEstimates.length === 1 ? '' : 's'}
             </p>
           </div>
@@ -255,19 +264,19 @@ const Dashboard: React.FC = () => {
         {/* Active Projects */}
         <button
           onClick={() => navigate('/projects')}
-          className="bg-card border border-border hover:border-violet-500/40 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
+          className="bg-card border border-border hover:border-primary/45 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Active Jobs</span>
-            <div className="h-7 w-7 rounded-lg bg-violet-500/10 flex items-center justify-center text-violet-500">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Active Jobs</span>
+            <div className="h-7 w-7 rounded-lg bg-primary/12 flex items-center justify-center text-primary">
               <FolderKanban size={14} />
             </div>
           </div>
           <div>
-            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold">
+            <p className="font-serif text-xl sm:text-2xl text-foreground font-semibold tabular-nums">
               {loadingProjects ? '—' : `${activeProjects.length} Active`}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
+            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
               {activeContractVolume > 0 ? `${fmtShort(activeContractVolume)} contract volume` : `${biddingProjects.length} bidding`}
             </p>
           </div>
@@ -276,38 +285,38 @@ const Dashboard: React.FC = () => {
         {/* YTD Net Cashflow */}
         <button
           onClick={() => navigate('/reports/tax')}
-          className="bg-card border border-border hover:border-primary/40 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
+          className="bg-card border border-border hover:border-primary/45 rounded-xl p-4 text-left transition-all hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
         >
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{currentYear} YTD Net</span>
-            <div className="h-7 w-7 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{currentYear} YTD Net</span>
+            <div className="h-7 w-7 rounded-lg bg-primary/12 flex items-center justify-center text-primary">
               <TrendingUp size={14} />
             </div>
           </div>
           <div>
-            <p className={`font-serif text-xl sm:text-2xl font-semibold ${ytdNet >= 0 ? 'text-primary' : 'text-destructive'}`}>
+            <p className={`font-serif text-xl sm:text-2xl font-semibold tabular-nums ${ytdNet >= 0 ? 'text-primary' : 'text-destructive'}`}>
               {ytdNet >= 0 ? `+${fmt(ytdNet)}` : fmt(ytdNet)}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-1 truncate">
+            <p className="text-[11px] text-muted-foreground mt-1 truncate tabular-nums">
               +{fmtShort(ytdIncome)} in / -{fmtShort(ytdDeductibleExpenses)} out
             </p>
           </div>
         </button>
       </div>
 
-      {/* Actionable Alert: Outstanding Invoices requiring payment */}
+      {/* Priority Action Alert: Outstanding Invoices requiring payment */}
       {unpaidInvoices.length > 0 && (
-        <div className="bg-card border border-amber-500/30 rounded-xl p-4 space-y-3">
+        <div className="bg-card border border-[#d9a441]/35 rounded-xl p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <AlertCircle size={15} className="text-amber-500" />
+              <AlertCircle size={15} className="text-[#d9a441]" />
               <p className="text-xs font-bold uppercase tracking-widest text-foreground">
                 Invoices Awaiting Payment ({unpaidInvoices.length})
               </p>
             </div>
             <button
               onClick={() => navigate('/invoices')}
-              className="text-[10px] text-primary hover:underline font-bold uppercase tracking-wider inline-flex items-center gap-1"
+              className="text-[11px] text-primary hover:underline font-bold uppercase tracking-wider inline-flex items-center gap-1"
             >
               View all <ChevronRight size={12} />
             </button>
@@ -317,67 +326,80 @@ const Dashboard: React.FC = () => {
               const balance = invoiceBalance(inv);
               const contact = inv.contact_id ? contactMap.get(inv.contact_id) : null;
               return (
-                <div
+                <button
+                  type="button"
                   key={inv.id}
                   onClick={() => navigate(`/invoices/${inv.id}`)}
-                  className="py-2.5 flex items-center justify-between cursor-pointer hover:bg-accent/40 rounded-lg px-2 transition-colors -mx-2"
+                  className="w-full py-2.5 flex items-center justify-between text-left hover:bg-accent/50 rounded-lg px-2 transition-colors"
                 >
                   <div>
                     <p className="text-sm font-semibold text-foreground">
-                      {contact?.name || 'Client'} • {inv.invoice_number || 'INV'}
+                      {contact?.name || 'Client'} · {inv.invoice_number || 'INV'}
                     </p>
-                    <p className="text-[10px] text-muted-foreground">
-                      {inv.due_date ? `Due ${inv.due_date}` : 'Net 30'} • Status: {inv.status || 'Sent'}
+                    <p className="text-[11px] text-muted-foreground">
+                      {inv.due_date ? `Due ${inv.due_date}` : 'Net 30'} · Status: {inv.status || 'Sent'}
                     </p>
                   </div>
                   <div className="text-right">
-                    <p className="font-mono text-sm font-bold text-amber-500">{fmt(balance)}</p>
-                    <p className="text-[9px] uppercase tracking-wider text-muted-foreground">Balance Due</p>
+                    <p className="font-mono tabular-nums text-sm font-bold text-[#d9a441]">{fmt(balance)}</p>
+                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Balance Due</p>
                   </div>
-                </div>
+                </button>
               );
             })}
           </div>
         </div>
       )}
 
-      {/* Studio Modules Grid with Live Badges */}
+      {/* Tier 3: Studio Modules Grid */}
       <div>
-        <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold mb-3">Studio Modules</p>
+        <div className="flex items-center justify-between mb-3">
+          <p className="text-[10px] text-muted-foreground uppercase tracking-widest font-bold">Studio Modules</p>
+          <button
+            type="button"
+            onClick={() => navigate('/handbook')}
+            className="inline-flex items-center gap-1.5 text-[11px] text-primary hover:underline font-semibold"
+          >
+            <HandbookIcon size={13} /> Open Studio Handbook
+          </button>
+        </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-          {navCards.map(({ title, countLabel, amountLabel, description, icon: Icon, path, color, badgeColor }) => (
-            <button
-              key={path}
-              onClick={() => navigate(path)}
-              className="group relative overflow-hidden bg-card border border-border rounded-xl p-4 text-left transition-all duration-300 hover:border-primary/40 hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
-            >
-              <div
-                className={`absolute -top-10 -right-10 w-28 h-28 rounded-full bg-gradient-to-br ${color} to-transparent blur-2xl opacity-40 group-hover:opacity-70 transition-opacity duration-500`}
-              />
-
-              <div className="relative z-10 space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="h-9 w-9 rounded-xl bg-accent flex items-center justify-center text-primary group-hover:scale-105 group-hover:shadow-glow transition-all duration-300">
-                    <Icon size={18} />
+          {navCards.map(({ title, countLabel, amountLabel, description, icon: Icon, path, tone, badgeColor }) => {
+            const isGold = tone === 'gold';
+            return (
+              <button
+                key={path}
+                onClick={() => navigate(path)}
+                className="group bg-card border border-border rounded-xl p-4 text-left transition-all duration-200 hover:border-primary/45 hover:-translate-y-0.5 shadow-soft flex flex-col justify-between"
+              >
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div
+                      className={`h-9 w-9 rounded-xl bg-accent flex items-center justify-center transition-colors ${
+                        isGold ? 'text-[#d9a441]' : 'text-primary'
+                      }`}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}`}>
+                      {countLabel}
+                    </span>
                   </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md border ${badgeColor}`}>
-                    {countLabel}
-                  </span>
+
+                  <div>
+                    <h3 className="text-base font-serif text-foreground tracking-wide">{title}</h3>
+                    <p className="font-mono tabular-nums text-xs text-foreground font-semibold mt-0.5">{amountLabel}</p>
+                    <p className="text-muted-foreground text-xs mt-1 leading-snug">{description}</p>
+                  </div>
                 </div>
 
-                <div>
-                  <h3 className="text-base font-serif text-foreground tracking-wide">{title}</h3>
-                  <p className="font-mono text-xs text-foreground font-semibold mt-0.5">{amountLabel}</p>
-                  <p className="text-muted-foreground text-[11px] mt-1 leading-tight">{description}</p>
+                <div className="pt-3 mt-3 border-t border-border/50 flex items-center text-primary text-[10px] font-bold tracking-widest uppercase group-hover:translate-x-1 transition-transform duration-200">
+                  <span>Open module</span>
+                  <ArrowRight size={12} className="ml-1.5" />
                 </div>
-              </div>
-
-              <div className="relative z-10 pt-3 mt-3 border-t border-border/50 flex items-center text-primary text-[10px] font-bold tracking-widest uppercase group-hover:translate-x-1 transition-transform duration-300">
-                <span>Open module</span>
-                <ArrowRight size={12} className="ml-1.5" />
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       </div>
     </div>
