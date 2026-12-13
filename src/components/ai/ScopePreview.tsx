@@ -12,6 +12,7 @@ import { useSettings, pctLabel, depositAmount } from '@/hooks/useSettings';
 import { priceLines, materialUnits, materialCost, r2, type EstimateLine } from '@/lib/pricing';
 import { PREP_TIERS, type EstimateScope, type ScopeArea } from '@/lib/scopeSchema';
 import { QuickContactDialog } from '@/components/QuickCreateDialogs';
+import { ClientPicker } from '@/components/ClientPicker';
 
 const money = (n: number) => `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const inputCls = 'bg-accent border border-border rounded-lg p-1.5 text-foreground text-[11px] outline-none focus:ring-1 focus:ring-primary';
@@ -131,12 +132,16 @@ export const ScopePreview: React.FC<{ initial: EstimateScope; onClose: () => voi
           </div>
         )}
 
-        <div className="flex gap-2">
-          <select className={`${inputCls} flex-1`} value={effectiveContactId} onChange={e => setContactId(e.target.value)}>
-            <option value="">{initial.client_name ? `Client: "${initial.client_name}" — select…` : 'Select client…'}</option>
-            {contacts.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <button type="button" onClick={() => setContactOpen(true)} className="px-2 rounded-lg border border-primary/40 text-primary" aria-label="Add contact"><UserPlus size={14} /></button>
+        <div className="flex gap-2 items-start">
+          <ClientPicker
+            contacts={contacts}
+            value={effectiveContactId}
+            onChange={setContactId}
+            placeholder={initial.client_name ? `Client: "${initial.client_name}" — select…` : 'Select client…'}
+            onCreateNew={() => setContactOpen(true)}
+            className="flex-1"
+          />
+          <button type="button" onClick={() => setContactOpen(true)} className="p-2 rounded-lg border border-primary/40 text-primary shrink-0" aria-label="Add contact"><UserPlus size={14} /></button>
         </div>
         <select className={`${inputCls} w-full`} value={projectId} onChange={e => setProjectId(e.target.value)}>
           <option value="">No project</option>

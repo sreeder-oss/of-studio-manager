@@ -5,6 +5,7 @@ import { useContacts } from '@/hooks/useContacts';
 import { useProjects } from '@/hooks/useProjects';
 import { useSaveInvoice } from '@/hooks/useInvoices';
 import { toast } from 'sonner';
+import { ClientPicker } from '@/components/ClientPicker';
 
 interface Props {
   initial: InvoiceDoc;
@@ -98,11 +99,11 @@ export const InvoicePreview: React.FC<Props> = ({ initial, onClose }) => {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <label className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Client *</label>
-            <select value={contactId} onChange={(e) => setContactId(e.target.value)}
-              className="w-full bg-card border border-border rounded-lg py-1.5 px-2 text-[11px] text-foreground outline-none focus:ring-1 focus:ring-primary">
-              <option value="">Select client...</option>
-              {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            <ClientPicker
+              contacts={contacts}
+              value={contactId}
+              onChange={setContactId}
+            />
           </div>
           <div>
             <label className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Project</label>

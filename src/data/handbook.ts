@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.9';
+export const HANDBOOK_VERSION = 'v1.10';
 export const HANDBOOK_LAST_UPDATED = 'December 13, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -388,6 +388,7 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         body:
           'Once a client approves an estimate, convert it into an Invoice (/invoices) in one click so line items, client info, and project links carry over intact. Approved Change Orders merge into the final Invoice rather than creating separate bills.',
         bullets: [
+          'Create standalone invoices directly from Invoices (/invoices → + New Invoice) without needing an estimate first — ideal for deposits, sample boards, touch-ups, or quick billing.',
           'Track invoice status (Draft, Sent, Paid, Overdue) from /invoices and the main Dashboard KPI cards.',
           'Generate a Stripe Online Payment Link directly on Invoice Detail (/invoices/:id) with Bank Only (ACH · $5 max fee) or Bank + Card (2.9% + 30¢), and copy or auto-include it in Gmail drafts and branded Invoice PDFs.',
           'Cleared Stripe ACH and Card payments are recorded automatically via the stripe-webhook edge function into the invoice payment ledger, flipping the invoice to Partial or Paid with zero manual entry.',
@@ -532,6 +533,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-13',
+    version: 'v1.10',
+    summary:
+      'Added Direct Standalone Invoice creation (+ New Invoice on /invoices without requiring an estimate) and replaced raw client dropdowns in AI Estimate/Invoice/Scope previews with a searchable, scrollable Clients-only picker (filtering out Outreach Leads by default with an optional opt-in toggle).',
+    chaptersUpdated: ['06'],
+  },
   {
     date: '2026-12-13',
     version: 'v1.9',

@@ -8,6 +8,7 @@ import { useProjects } from '@/hooks/useProjects';
 import { useSaveEstimate } from '@/hooks/useEstimates';
 import { toast } from 'sonner';
 import { useSettings } from '@/hooks/useSettings';
+import { ClientPicker } from '@/components/ClientPicker';
 
 interface Props {
   initial: EstimateDoc;
@@ -168,12 +169,12 @@ export const EstimatePreview: React.FC<Props> = ({ initial, onClose }) => {
             <label className="block text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Client *</label>
             {!showNewClient ? (
               <>
-                <select value={contactId} onChange={(e) => onClientChange(e.target.value)}
-                  className="w-full bg-card border border-border rounded-lg py-1.5 px-2 text-[11px] text-foreground outline-none focus:ring-1 focus:ring-primary">
-                  <option value="">Select client...</option>
-                  {contacts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  <option value={NEW_CLIENT}>+ Create new client...</option>
-                </select>
+                <ClientPicker
+                  contacts={contacts}
+                  value={contactId}
+                  onChange={onClientChange}
+                  onCreateNew={() => onClientChange(NEW_CLIENT)}
+                />
                 {!contactId && (
                   <p className="text-[9px] text-muted-foreground mt-1 italic">Select a client to enable saving</p>
                 )}
