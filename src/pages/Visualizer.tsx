@@ -56,7 +56,7 @@ import {
   searchDesignerPaints,
   type DesignerPaintColor,
 } from '@/lib/paintMatcher';
-import { Palette, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 
 interface WalkThroughShot {
   id: string;

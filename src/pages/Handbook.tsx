@@ -55,7 +55,7 @@ const ICON_MAP: Record<
 
 const CALLOUT_STYLES: Record<
   CalloutTone,
-  { badge: string; border: string; bg: string; icon: React.ComponentType<{ size?: number; className?: string }> }
+  { badge: string; border: string; bg: string; icon: React.ComponentType<{ size?: string | number; className?: string }> }
 > = {
   rule: {
     badge: 'STUDIO RULE',
