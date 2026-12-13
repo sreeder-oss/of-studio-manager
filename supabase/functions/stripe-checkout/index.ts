@@ -185,9 +185,9 @@ Deno.serve(async (req) => {
   params.set("currency", "usd");
   params.set("client_reference_id", invoiceId);
 
-  params.set("payment_method_types[0]", "us_bank_account");
+  params.set("allowed_payment_method_types[0]", "us_bank_account");
   if (paymentMode === "ach_and_card") {
-    params.set("payment_method_types[1]", "card");
+    params.set("allowed_payment_method_types[1]", "card");
   }
   // Enable instant bank verification via Stripe Financial Connections
   params.set(
