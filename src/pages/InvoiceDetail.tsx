@@ -22,6 +22,7 @@ import {
   type CachedPayLink,
   type StripePaymentMode,
 } from '@/lib/stripePayments';
+import { buildClientInvoiceUrl } from '@/lib/clientPortal';
 
 const InvoiceDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -206,13 +207,39 @@ const InvoiceDetail: React.FC = () => {
         payee: {
           payee_name: settings.payee_name,
           zelle_contact: settings.zelle_contact,
-          stripe_pay_url: balance > 0 ? stripeLink?.url || null : null,
+          stripe_pay_url: balance > 0 ? clientPortalUrl || stripeLink?.url || null : null,
         },
       });
       toast.success('PDF downloaded');
     } catch (e) {
       console.error(e);
       toast.error('Failed to generate PDF');
+    }
+  };
+
+  const invAny = invoice as unknown as Record<string, unknown>;
+  const publicToken = typeof invAny.public_token === 'string' && invAny.public_token ? invAny.public_token : null;
+  const clientPortalUrl = publicToken ? buildClientInvoiceUrl(publicToken) : null;
+
+  const handleSelectStripeMode = async (mode: StripePaymentMode) => {
+    setStripeMode(mode);
+    try {
+      await supabase
+        .from('invoices')
+        .update({ stripe_payment_mode: mode } as Record<string, unknown>)
+        .eq('id', invoice.id);
+    } catch {
+      // non-fatal
+    }
+  };
+
+  const handleCopyPortalLink = async () => {
+    if (!clientPortalUrl) return;
+    try {
+      await navigator.clipboard.writeText(clientPortalUrl);
+      toast.success('Branded client invoice link copied!');
+    } catch {
+      toast.error('Could not copy automatically — select the link below');
     }
   };
 
@@ -230,23 +257,24 @@ const InvoiceDetail: React.FC = () => {
     const dueLine = invoice.due_date
       ? `• Due Date: ${parseLocalDate(invoice.due_date).toLocaleDateString()}`
       : '';
+    const primaryShareUrl = clientPortalUrl || stripeLink?.url || null;
     const lines = [
       `Hi ${firstName},`,
       '',
-      `Please find your attached ${invLabel} from ${settings.company_name}.`,
+      primaryShareUrl
+        ? `Your ${invLabel} from ${settings.company_name} is ready to view and pay online:`
+        : `Please find your attached ${invLabel} from ${settings.company_name}.`,
+    ];
+    if (primaryShareUrl) {
+      lines.push('', primaryShareUrl);
+    }
+    lines.push(
       '',
       `• Invoice Total: ${fmt(total)}`,
       `• Balance Due: ${fmt(balance)}`,
-    ];
+    );
     if (dueLine) lines.push(dueLine);
-    lines.push('', 'Payment Methods:');
-    if (balance > 0 && stripeLink?.url) {
-      const onlineLabel =
-        stripeLink.paymentMode === 'ach_and_card'
-          ? 'Pay Online (Bank Transfer or Card)'
-          : 'Pay Online (US Bank Transfer)';
-      lines.push(`• ${onlineLabel}: ${stripeLink.url}`);
-    }
+    lines.push('', 'Other Payment Options:');
     lines.push(
       `• Check payable to: ${settings.payee_name}`,
       ...(settings.zelle_contact ? [`• Direct Zelle transfer: ${settings.zelle_contact}`] : []),
@@ -389,6 +417,39 @@ const InvoiceDetail: React.FC = () => {
           <div className="flex justify-between text-sm font-bold text-foreground"><span>Balance due</span><span>${Number(invoice.balance_due ?? total).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
         </div>
 
+        {clientPortalUrl && (
+          <div className="mt-4 pt-3 border-t border-border space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[9px] font-bold uppercase tracking-widest text-primary">
+                Branded Client Invoice Link
+              </p>
+              <span className="text-[9px] text-muted-foreground">Auto-included in Email &amp; PDF</span>
+            </div>
+            <div className="bg-accent/80 border border-primary/25 rounded-xl p-3 space-y-2">
+              <p className="text-[11px] font-mono text-muted-foreground truncate select-all">
+                {clientPortalUrl}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyPortalLink}
+                  className="flex-1 bg-primary text-primary-foreground py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+                >
+                  <Copy size={12} /> Copy Client Link
+                </button>
+                <a
+                  href={clientPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 bg-card border border-border hover:border-primary/40 text-primary py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+                >
+                  <ExternalLink size={12} /> Preview as Client
+                </a>
+              </div>
+            </div>
+          </div>
+        )}
+
         {balance > 0 && (() => {
           const parsedAmt = parseFloat(stripeAmount) || 0;
           const fees = estimateStripeFee(parsedAmt);
@@ -399,7 +460,7 @@ const InvoiceDetail: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <Landmark size={13} className="text-primary" />
                   <p className="text-[9px] font-bold uppercase tracking-widest text-primary">
-                    Online Payment Link (Stripe)
+                    Online Payment Settings (Stripe)
                   </p>
                 </div>
                 {stripeLink && (
@@ -416,7 +477,7 @@ const InvoiceDetail: React.FC = () => {
               <div className="grid grid-cols-2 gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setStripeMode('ach_only')}
+                  onClick={() => handleSelectStripeMode('ach_only')}
                   className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
                     stripeMode === 'ach_only'
                       ? 'border-primary bg-primary/10 text-foreground'
@@ -430,7 +491,7 @@ const InvoiceDetail: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setStripeMode('ach_and_card')}
+                  onClick={() => handleSelectStripeMode('ach_and_card')}
                   className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
                     stripeMode === 'ach_and_card'
                       ? 'border-primary bg-primary/10 text-foreground'

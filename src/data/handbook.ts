@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.10';
+export const HANDBOOK_VERSION = 'v1.11';
 export const HANDBOOK_LAST_UPDATED = 'December 13, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -388,11 +388,11 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         body:
           'Once a client approves an estimate, convert it into an Invoice (/invoices) in one click so line items, client info, and project links carry over intact. Approved Change Orders merge into the final Invoice rather than creating separate bills.',
         bullets: [
+          'Every Estimate (/proposal/:token) and Invoice (/pay/:token) automatically gets a clean, branded Organic Finishes LLC Client Portal link — copy it for text or click Email to auto-include it in Gmail (no raw Stripe URLs, no client login required).',
+          'Clients can review proposals and click Approve Proposal online, or view invoices, download branded PDFs, and click Pay Online Now to launch Stripe Checkout (ACH Bank Transfer or Card).',
           'Create standalone invoices directly from Invoices (/invoices → + New Invoice) without needing an estimate first — ideal for deposits, sample boards, touch-ups, or quick billing.',
           'Track invoice status (Draft, Sent, Paid, Overdue) from /invoices and the main Dashboard KPI cards.',
-          'Generate a Stripe Online Payment Link directly on Invoice Detail (/invoices/:id) with Bank Only (ACH · $5 max fee) or Bank + Card (2.9% + 30¢), and copy or auto-include it in Gmail drafts and branded Invoice PDFs.',
           'Cleared Stripe ACH and Card payments are recorded automatically via the stripe-webhook edge function into the invoice payment ledger, flipping the invoice to Partial or Paid with zero manual entry.',
-          'Download matching branded Invoice PDFs from Invoice Detail (/invoices/:id).',
         ],
       },
     ],
@@ -533,6 +533,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-13',
+    version: 'v1.11',
+    summary:
+      'Upgrade 1 — Branded Client Proposal (/proposal/:token) & Invoice (/pay/:token) Portal Links: added public_token share links, public client-portal edge function, luxury branded Organic Finishes client views with 1-click Proposal Approval, Download PDF, and on-demand Stripe Pay Online Now, plus automatic clean link inclusion in Gmail drafts and PDFs.',
+    chaptersUpdated: ['06'],
+  },
   {
     date: '2026-12-13',
     version: 'v1.10',

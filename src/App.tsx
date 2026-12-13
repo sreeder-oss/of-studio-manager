@@ -40,6 +40,8 @@ const Handbook = lazy(() => import("./pages/Handbook"));
 const TaxSummary = lazy(() => import("./pages/TaxSummary"));
 const Login = lazy(() => import("./pages/Login"));
 const PaymentComplete = lazy(() => import("./pages/PaymentComplete"));
+const ClientInvoiceView = lazy(() => import("./pages/ClientInvoiceView"));
+const ClientEstimateView = lazy(() => import("./pages/ClientEstimateView"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 const RouteFallback = () => (
@@ -116,6 +118,8 @@ const App = () => (
               <Routes>
                 <Route path="/login" element={<Login />} />
                 <Route path="/payment-complete" element={<PaymentComplete />} />
+                <Route path="/pay/:token" element={<ClientInvoiceView />} />
+                <Route path="/proposal/:token" element={<ClientEstimateView />} />
                 <Route element={<RequireAuth />}>
                   <Route element={<AppLayout />}>
                     <Route path="/" element={<Index />} />

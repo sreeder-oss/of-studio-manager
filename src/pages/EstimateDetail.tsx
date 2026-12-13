@@ -1,7 +1,7 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, Shield, CheckCircle, Clock, Send, FileDown, Pencil, ArrowRight, Mail } from 'lucide-react';
+import { ChevronLeft, Shield, CheckCircle, Clock, Send, FileDown, Pencil, ArrowRight, Mail, Copy, ExternalLink } from 'lucide-react';
 import { useEstimate, useDeleteEstimate } from '@/hooks/useEstimates';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -14,6 +14,7 @@ import { useAIPageContext } from '@/hooks/useAIPageContext';
 import { useSettings, renderTerms, depositAmount, pctLabel } from '@/hooks/useSettings';
 import { isPriceBookLines, toPriceRows, linesMatchSubtotal, rowsSum, totalSf, pricePerSf } from '@/lib/estimateLines';
 import { openGmailCompose } from '@/lib/gmail';
+import { buildClientEstimateUrl } from '@/lib/clientPortal';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -154,20 +155,41 @@ const EstimateDetail: React.FC = () => {
     }
   };
 
+  const estAny = estimate as unknown as Record<string, unknown>;
+  const publicToken = typeof estAny.public_token === 'string' && estAny.public_token ? estAny.public_token : null;
+  const clientProposalUrl = publicToken ? buildClientEstimateUrl(publicToken) : null;
+
+  const handleCopyProposalLink = async () => {
+    if (!clientProposalUrl) return;
+    try {
+      await navigator.clipboard.writeText(clientProposalUrl);
+      toast.success('Branded proposal link copied!');
+    } catch {
+      toast.error('Could not copy automatically — select the link below');
+    }
+  };
+
   const handleEmailEstimate = () => {
     const firstName = contact?.name ? contact.name.split(' ')[0] : 'there';
-    const subject = `Project Estimate — ${project?.name || contact?.name || 'Organic Finishes LLC'}`;
+    const subject = `Project Proposal — ${project?.name || contact?.name || settings.company_name}`;
     const validLine = estimate.valid_until
       ? `This estimate is valid through ${parseLocalDate(estimate.valid_until).toLocaleDateString()}.`
       : 'This estimate is valid for 30 days.';
-    const body = [
+    const lines = [
       `Hi ${firstName},`,
       '',
-      `Please find your attached project estimate from ${settings.company_name}.`,
+      clientProposalUrl
+        ? `Your project proposal from ${settings.company_name} is ready to view and approve online:`
+        : `Please find your attached project estimate from ${settings.company_name}.`,
+    ];
+    if (clientProposalUrl) {
+      lines.push('', clientProposalUrl);
+    }
+    lines.push(
       '',
       `• Estimated Total: ${money(total)}`,
       `• ${pctLabel(settings.default_deposit_pct)}% Deposit to Schedule: ${money(deposit)} (initiates custom project sample board)`,
-      `• Accepted Payment Methods: Check payable to ${settings.payee_name} or direct Zelle (${settings.zelle_contact})`,
+      `• Accepted Payment Methods: Online Bank Transfer (ACH), Check payable to ${settings.payee_name}${settings.zelle_contact ? `, or Zelle (${settings.zelle_contact})` : ''}`,
       '',
       validLine,
       '',
@@ -176,10 +198,15 @@ const EstimateDetail: React.FC = () => {
       `Best regards,`,
       `${settings.payee_name} — ${settings.company_name}`,
       `Direct: (405) 816-0750 | contact@organicfinishesllc.org`,
-    ].join('\n');
+    );
+    const body = lines.join('\n');
 
     openGmailCompose(contact?.email || '', subject, body);
-    toast.success('Opened Gmail! Tip: attach the downloaded Estimate PDF before sending.');
+    toast.success(
+      clientProposalUrl
+        ? 'Opened Gmail with your branded proposal link!'
+        : 'Opened Gmail! Tip: attach the downloaded Estimate PDF before sending.',
+    );
   };
 
   return (
@@ -209,6 +236,37 @@ const EstimateDetail: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {clientProposalUrl && (
+        <div className="bg-card border border-primary/25 rounded-2xl p-4 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-[9px] font-bold uppercase tracking-widest text-primary">
+              Branded Client Proposal Link
+            </p>
+            <span className="text-[9px] text-muted-foreground">Auto-included in Email · 1-Click Approval</span>
+          </div>
+          <p className="text-[11px] font-mono text-muted-foreground truncate select-all">
+            {clientProposalUrl}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={handleCopyProposalLink}
+              className="flex-1 bg-primary text-primary-foreground py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+            >
+              <Copy size={12} /> Copy Proposal Link
+            </button>
+            <a
+              href={clientProposalUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex-1 bg-accent border border-border hover:border-primary/40 text-primary py-2 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+            >
+              <ExternalLink size={12} /> Preview as Client
+            </a>
+          </div>
+        </div>
+      )}
 
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
