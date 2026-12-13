@@ -16,8 +16,9 @@ import {
   getStoredVisualizerKey,
   setStoredVisualizerKey,
 } from '@/lib/aiModels';
-import { Check, Brain, Key, Eye, EyeOff, ShieldCheck, Sparkles } from 'lucide-react';
+import { Check, Brain, Key, Eye, EyeOff, ShieldCheck, Sparkles, Landmark, Copy, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { getStripeStatus, getStripeWebhookUrl, type StripeStatusResult } from '@/lib/stripePayments';
 
 type PctKey = 'default_tax_rate' | 'default_deposit_pct' | 'default_waste_factor' | 'sundries_pct';
 type MoneyKey = 'minimum_charge' | 'mobilization_fee';
@@ -50,6 +51,35 @@ const Settings: React.FC = () => {
   const [visualizerKey, setVisualizerKey] = useState<string>(() => getStoredVisualizerKey());
   const [savedVisualizerKey, setSavedVisualizerKey] = useState<string>(() => getStoredVisualizerKey());
   const [showVisualizerKey, setShowVisualizerKey] = useState(false);
+  const [stripeStatus, setStripeStatus] = useState<StripeStatusResult | null>(null);
+  const [checkingStripe, setCheckingStripe] = useState(false);
+  const webhookUrl = getStripeWebhookUrl();
+
+  const handleCheckStripe = async () => {
+    setCheckingStripe(true);
+    try {
+      const status = await getStripeStatus();
+      setStripeStatus(status);
+      if (status.configured) {
+        toast.success(`Stripe connected (${status.mode === 'live' ? 'Live' : 'Test'} mode)`);
+      } else {
+        toast.message('Stripe secret key not added yet in Cloud Secrets');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not check Stripe status');
+    } finally {
+      setCheckingStripe(false);
+    }
+  };
+
+  const handleCopyWebhookUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(webhookUrl);
+      toast.success('Stripe webhook URL copied');
+    } catch {
+      toast.error('Could not copy automatically');
+    }
+  };
 
   useEffect(() => {
     if (aiCtx?.modelId) {
@@ -228,6 +258,71 @@ const Settings: React.FC = () => {
         <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Getting paid</p>
         <div><label className={labelCls}>Checks payable to</label><input className={inputCls} value={f.payee_name || ''} onChange={set('payee_name')} /></div>
         <div><label className={labelCls}>Zelle contact (email or phone, optional)</label><input className={inputCls} value={f.zelle_contact || ''} onChange={set('zelle_contact')} /></div>
+
+        <div className="pt-3 mt-1 border-t border-border space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <Landmark size={13} className="text-primary" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-foreground">
+                Stripe Online Payments (ACH &amp; Card)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCheckStripe}
+              disabled={checkingStripe}
+              className="px-3 py-1 rounded-lg border border-primary/40 text-primary text-[10px] font-bold uppercase tracking-widest hover:bg-primary/10 disabled:opacity-50 inline-flex items-center gap-1.5"
+            >
+              {checkingStripe ? <><Loader2 size={11} className="animate-spin" /> Checking…</> : 'Test Connection'}
+            </button>
+          </div>
+
+          {stripeStatus && (
+            <div className="flex flex-wrap gap-2 text-[10px]">
+              <span className={`px-2 py-0.5 rounded border font-bold uppercase tracking-wider ${
+                stripeStatus.configured
+                  ? 'bg-primary/10 text-primary border-primary/25'
+                  : 'bg-warning/10 text-warning border-warning/25'
+              }`}>
+                {stripeStatus.mode === 'live'
+                  ? 'Live Key Connected'
+                  : stripeStatus.mode === 'test'
+                    ? 'Test Key Connected'
+                    : 'STRIPE_SECRET_KEY Missing'}
+              </span>
+              <span className={`px-2 py-0.5 rounded border font-bold uppercase tracking-wider ${
+                stripeStatus.webhookConfigured
+                  ? 'bg-primary/10 text-primary border-primary/25'
+                  : 'bg-muted text-muted-foreground border-border'
+              }`}>
+                {stripeStatus.webhookConfigured ? 'Webhook Secret Set' : 'Webhook Secret Pending'}
+              </span>
+            </div>
+          )}
+
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            Secret keys live securely in <span className="font-semibold text-foreground">Supabase / Lovable Cloud → Edge Function Secrets</span> (<code className="text-[10px]">STRIPE_SECRET_KEY</code> and <code className="text-[10px]">STRIPE_WEBHOOK_SECRET</code>) — never stored in the browser.
+          </p>
+
+          <div className="space-y-1">
+            <label className={labelCls}>Stripe Webhook Endpoint URL</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={webhookUrl}
+                className="flex-1 bg-accent/60 border border-border rounded-lg py-1.5 px-2.5 text-[11px] font-mono text-muted-foreground outline-none select-all"
+              />
+              <button
+                type="button"
+                onClick={handleCopyWebhookUrl}
+                className="shrink-0 px-3 py-1.5 rounded-lg border border-border bg-card hover:border-primary/40 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1"
+              >
+                <Copy size={11} /> Copy
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="bg-card border border-border rounded-xl p-4 space-y-4">

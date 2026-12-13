@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 
 export type InvoicePayment = Database['public']['Tables']['invoice_payments']['Row'];
-export const PAYMENT_METHODS = ['Check', 'Zelle'] as const;
+export const PAYMENT_METHODS = ['Check', 'Zelle', 'Stripe ACH', 'Stripe Card'] as const;
 export type PaymentMethod = typeof PAYMENT_METHODS[number];
 
 /** Today's date (YYYY-MM-DD) in the device's local time zone. */

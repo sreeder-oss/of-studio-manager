@@ -68,7 +68,7 @@ interface RenderCtx {
   inv: InvoiceDoc;
   company: CompanyInfo;
   pageNum: number;
-  payee: { payee_name: string; zelle_contact: string | null };
+  payee: { payee_name: string; zelle_contact: string | null; stripe_pay_url: string | null };
 }
 
 // Header band on every page
@@ -593,6 +593,7 @@ function renderBack(ctx: RenderCtx, y: number): number {
     y = sectionLabel(ctx, y, 'Payment Instructions');
     const lines: string[] = [`Please make checks payable to ${ctx.payee.payee_name}.`];
     if (ctx.payee.zelle_contact) lines.push(`Zelle: ${ctx.payee.zelle_contact}`);
+    if (ctx.payee.stripe_pay_url) lines.push(`Pay Online (Bank / Card): ${ctx.payee.stripe_pay_url}`);
     const text = lines.join('\n');
     const wrapped = doc.splitTextToSize(text, CONTENT_W - 16) as string[];
     const lineH = 9.5 * 1.45;
@@ -641,7 +642,7 @@ function renderBack(ctx: RenderCtx, y: number): number {
 }
 
 // --- Public API ------------------------------------------------------------
-export interface PayeeInfo { payee_name: string; zelle_contact?: string | null }
+export interface PayeeInfo { payee_name: string; zelle_contact?: string | null; stripe_pay_url?: string | null }
 
 export interface BuildInvoicePdfOptions {
   company?: Partial<CompanyInfo>;
@@ -654,7 +655,17 @@ export function buildInvoicePdf(raw: InvoiceDoc, opts: BuildInvoicePdfOptions = 
   const inv = recalcInvoice(raw);
 
   const doc = new jsPDF({ unit: 'pt', format: 'letter' });
-  const ctx: RenderCtx = { doc, inv, company, pageNum: 1, payee: { payee_name: opts.payee?.payee_name?.trim() || 'Shawn Reeder', zelle_contact: opts.payee?.zelle_contact?.trim() || null } };
+  const ctx: RenderCtx = {
+    doc,
+    inv,
+    company,
+    pageNum: 1,
+    payee: {
+      payee_name: opts.payee?.payee_name?.trim() || 'Shawn Reeder',
+      zelle_contact: opts.payee?.zelle_contact?.trim() || null,
+      stripe_pay_url: opts.payee?.stripe_pay_url?.trim() || null,
+    },
+  };
 
   drawHeader(ctx);
   drawFooter(ctx);

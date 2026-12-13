@@ -1,7 +1,7 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, Shield, CheckCircle, Clock, AlertCircle, FileDown, Trash2, Mail } from 'lucide-react';
+import { ChevronLeft, Shield, CheckCircle, Clock, AlertCircle, FileDown, Trash2, Mail, Landmark, Copy, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
 import { useInvoice, useDeleteInvoice } from '@/hooks/useInvoices';
 import { useInvoicePayments, useAddInvoicePayment, useDeleteInvoicePayment, localToday, PAYMENT_METHODS, type PaymentMethod } from '@/hooks/useInvoicePayments';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
@@ -15,6 +15,13 @@ import { useProjects } from '@/hooks/useProjects';
 import { useChangeOrders, useAddChangeOrdersToInvoice } from '@/hooks/useChangeOrders';
 import { supabase } from '@/integrations/supabase/client';
 import { useQueryClient } from '@tanstack/react-query';
+import {
+  createStripePayLink,
+  estimateStripeFee,
+  getCachedPayLink,
+  type CachedPayLink,
+  type StripePaymentMode,
+} from '@/lib/stripePayments';
 
 const InvoiceDetail: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -41,12 +48,82 @@ const InvoiceDetail: React.FC = () => {
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false);
   const amountRef = React.useRef<HTMLInputElement>(null);
 
+  const [stripeMode, setStripeMode] = React.useState<StripePaymentMode>('ach_only');
+  const [stripeAmount, setStripeAmount] = React.useState('');
+  const [stripeLink, setStripeLink] = React.useState<CachedPayLink | null>(null);
+  const [creatingStripeLink, setCreatingStripeLink] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!invoice?.id) return;
+    const invAny = invoice as unknown as Record<string, unknown>;
+    const dbUrl = typeof invAny.stripe_checkout_url === 'string' ? invAny.stripe_checkout_url : '';
+    const dbMode = invAny.stripe_payment_mode === 'ach_and_card' ? 'ach_and_card' : 'ach_only';
+    const cached = getCachedPayLink(invoice.id);
+    if (cached && (!dbUrl || cached.url === dbUrl)) {
+      setStripeLink(cached);
+      setStripeMode(cached.paymentMode);
+    } else if (dbUrl) {
+      setStripeLink({
+        url: dbUrl,
+        sessionId: typeof invAny.stripe_session_id === 'string' ? invAny.stripe_session_id : '',
+        amount: Number(invoice.balance_due ?? invoice.total ?? 0),
+        paymentMode: dbMode,
+        livemode: !dbUrl.includes('/test_'),
+        createdAt: invoice.updated_at || new Date().toISOString(),
+      });
+      setStripeMode(dbMode);
+    } else {
+      setStripeLink(null);
+    }
+    const bal = Number(invoice.balance_due ?? invoice.total ?? 0);
+    setStripeAmount(bal > 0 ? bal.toFixed(2) : '');
+  }, [invoice?.id, invoice?.balance_due, invoice?.total]);
+
+  const handleGenerateStripeLink = async () => {
+    if (!invoice) return;
+    const amt = parseFloat(stripeAmount);
+    if (!(amt >= 0.5)) {
+      toast.error('Enter an online payment amount of at least $0.50');
+      return;
+    }
+    setCreatingStripeLink(true);
+    try {
+      const link = await createStripePayLink({
+        invoiceId: invoice.id,
+        amount: amt,
+        paymentMode: stripeMode,
+      });
+      setStripeLink(link);
+      queryClient.invalidateQueries({ queryKey: ['invoices'] });
+      toast.success(
+        link.livemode
+          ? 'Stripe Pay Link created — ready to copy or email!'
+          : 'Stripe Test Pay Link created — ready to preview!',
+      );
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Failed to create Stripe Pay Link';
+      toast.error(msg);
+    } finally {
+      setCreatingStripeLink(false);
+    }
+  };
+
+  const handleCopyStripeLink = async () => {
+    if (!stripeLink?.url) return;
+    try {
+      await navigator.clipboard.writeText(stripeLink.url);
+      toast.success('Payment link copied to clipboard');
+    } catch {
+      toast.error('Could not copy automatically — select the link below');
+    }
+  };
+
   const recordPayment = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!invoice) return;
     const amount = parseFloat(payAmount);
     if (!(amount > 0)) { toast.error('Enter a payment amount'); return; }
-    if (!payMethod) { toast.error('Choose Check or Zelle'); return; }
+    if (!payMethod) { toast.error('Choose a payment method'); return; }
     if (!payDate) { toast.error('Enter the payment date'); return; }
     try {
       const s = await addPayment.mutateAsync({ invoice_id: invoice.id, amount, paid_on: payDate, method: payMethod, reference: payRef.trim() });
@@ -125,7 +202,13 @@ const InvoiceDetail: React.FC = () => {
           .map(p => ({ date: p.paid_on, method: p.method, reference: p.reference, amount: Number(p.amount) })),
       });
       if (!doc) { toast.error('Nothing to export'); return; }
-      downloadInvoicePdf(doc, { payee: { payee_name: settings.payee_name, zelle_contact: settings.zelle_contact } });
+      downloadInvoicePdf(doc, {
+        payee: {
+          payee_name: settings.payee_name,
+          zelle_contact: settings.zelle_contact,
+          stripe_pay_url: balance > 0 ? stripeLink?.url || null : null,
+        },
+      });
       toast.success('PDF downloaded');
     } catch (e) {
       console.error(e);
@@ -156,11 +239,17 @@ const InvoiceDetail: React.FC = () => {
       `• Balance Due: ${fmt(balance)}`,
     ];
     if (dueLine) lines.push(dueLine);
+    lines.push('', 'Payment Methods:');
+    if (balance > 0 && stripeLink?.url) {
+      const onlineLabel =
+        stripeLink.paymentMode === 'ach_and_card'
+          ? 'Pay Online (Bank Transfer or Card)'
+          : 'Pay Online (US Bank Transfer)';
+      lines.push(`• ${onlineLabel}: ${stripeLink.url}`);
+    }
     lines.push(
-      '',
-      'Payment Methods:',
       `• Check payable to: ${settings.payee_name}`,
-      `• Direct Zelle transfer: ${settings.zelle_contact}`,
+      ...(settings.zelle_contact ? [`• Direct Zelle transfer: ${settings.zelle_contact}`] : []),
       '',
       'Thank you for your business! Please let me know if you have any questions.',
       '',
@@ -300,6 +389,143 @@ const InvoiceDetail: React.FC = () => {
           <div className="flex justify-between text-sm font-bold text-foreground"><span>Balance due</span><span>${Number(invoice.balance_due ?? total).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span></div>
         </div>
 
+        {balance > 0 && (() => {
+          const parsedAmt = parseFloat(stripeAmount) || 0;
+          const fees = estimateStripeFee(parsedAmt);
+          const halfDeposit = Math.round(total * Number(settings.default_deposit_pct || 0.5) * 100) / 100;
+          return (
+            <div className="mt-4 pt-3 border-t border-border space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <Landmark size={13} className="text-primary" />
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-primary">
+                    Online Payment Link (Stripe)
+                  </p>
+                </div>
+                {stripeLink && (
+                  <span className={`text-[8px] font-bold uppercase tracking-widest px-2 py-0.5 rounded border ${
+                    stripeLink.livemode
+                      ? 'bg-primary/10 text-primary border-primary/25'
+                      : 'bg-warning/10 text-warning border-warning/25'
+                  }`}>
+                    {stripeLink.livemode ? 'Live Link' : 'Test Mode'}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setStripeMode('ach_only')}
+                  className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
+                    stripeMode === 'ach_only'
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'border-border bg-accent/50 text-muted-foreground hover:bg-accent'
+                  }`}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider">Bank Only (ACH)</p>
+                  <p className="text-[10px] text-muted-foreground tabular-nums">
+                    $5.00 max fee · 3–4d
+                  </p>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setStripeMode('ach_and_card')}
+                  className={`py-2 px-2.5 rounded-xl border text-left transition-all ${
+                    stripeMode === 'ach_and_card'
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'border-border bg-accent/50 text-muted-foreground hover:bg-accent'
+                  }`}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider">Bank + Card</p>
+                  <p className="text-[10px] text-muted-foreground tabular-nums">
+                    Card 2.9% + 30¢ · 2d
+                  </p>
+                </button>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex items-center gap-1.5">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.50"
+                    inputMode="decimal"
+                    aria-label="Online payment amount"
+                    placeholder="Amount to request"
+                    value={stripeAmount}
+                    onChange={(e) => setStripeAmount(e.target.value)}
+                    className="w-full bg-accent border border-border rounded-xl py-2 px-3 text-sm text-foreground tabular-nums outline-none focus:ring-1 focus:ring-primary"
+                  />
+                  {halfDeposit > 0 && Math.abs(halfDeposit - balance) > 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setStripeAmount(halfDeposit.toFixed(2))}
+                      className="shrink-0 px-2.5 py-2 rounded-xl border border-border bg-card text-[10px] font-bold uppercase tracking-wider text-muted-foreground hover:text-foreground hover:border-primary/40"
+                      title="Fill deposit amount"
+                    >
+                      Deposit
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleGenerateStripeLink}
+                  disabled={creatingStripeLink || !(parsedAmt >= 0.5)}
+                  className="sm:w-auto w-full bg-primary text-primary-foreground px-4 py-2 rounded-xl font-bold text-[10px] uppercase tracking-widest flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  {creatingStripeLink ? (
+                    <><Loader2 size={12} className="animate-spin" /> Creating…</>
+                  ) : stripeLink ? (
+                    <><RefreshCw size={12} /> New Pay Link</>
+                  ) : (
+                    <>Generate Pay Link</>
+                  )}
+                </button>
+              </div>
+
+              {parsedAmt > 0 && (
+                <p className="text-[10px] text-muted-foreground tabular-nums">
+                  {stripeMode === 'ach_only'
+                    ? `Est. Stripe fee: ${fmt(fees.achFee)} via US Bank Transfer (capped at $5.00).`
+                    : `Est. Stripe fee: ${fmt(fees.achFee)} via Bank Transfer, or ${fmt(fees.cardFee)} if paid by Card.`}
+                </p>
+              )}
+
+              {stripeLink && (
+                <div className="bg-accent/80 border border-primary/25 rounded-xl p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2 text-[10px]">
+                    <span className="font-semibold text-foreground tabular-nums">
+                      Link for {fmt(stripeLink.amount)} ({stripeLink.paymentMode === 'ach_and_card' ? 'Bank + Card' : 'Bank Only'})
+                    </span>
+                    <span className="text-muted-foreground">Auto-included in Email &amp; PDF</span>
+                  </div>
+                  <p className="text-[11px] font-mono text-muted-foreground truncate select-all">
+                    {stripeLink.url}
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={handleCopyStripeLink}
+                      className="flex-1 bg-card border border-border hover:border-primary/40 text-foreground py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+                    >
+                      <Copy size={12} /> Copy Link
+                    </button>
+                    <a
+                      href={stripeLink.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 bg-card border border-border hover:border-primary/40 text-primary py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-1.5"
+                    >
+                      <ExternalLink size={12} /> Open
+                    </a>
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })()}
+
         {balance > 0 && (
           <form onSubmit={recordPayment} className="mt-4 pt-3 border-t border-border space-y-2">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Record Payment</p>
@@ -314,7 +540,7 @@ const InvoiceDetail: React.FC = () => {
                 <option value="">Method…</option>
                 {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
               </select>
-              <input placeholder={payMethod === 'Zelle' ? 'Zelle confirmation' : 'Check number'} aria-label="Reference" maxLength={80}
+              <input placeholder={payMethod === 'Zelle' ? 'Zelle confirmation' : payMethod.startsWith('Stripe') ? 'Stripe payment ID' : 'Check number'} aria-label="Reference" maxLength={80}
                 value={payRef} onChange={(e) => setPayRef(e.target.value)}
                 className="bg-accent border border-border rounded-xl py-2 px-3 text-sm text-foreground outline-none focus:ring-1 focus:ring-primary" />
             </div>
@@ -332,9 +558,9 @@ const InvoiceDetail: React.FC = () => {
           ) : payments.map(p => (
             <div key={p.id} className="bg-accent rounded-xl px-3 py-2 border border-border flex items-center gap-3 text-[11px]">
               <span className="text-foreground w-20">{parseLocalDate(p.paid_on).toLocaleDateString()}</span>
-              <span className="text-muted-foreground w-12">{p.method || '—'}</span>
+              <span className="text-muted-foreground w-20 shrink-0">{p.method || '—'}</span>
               <span className="text-muted-foreground flex-1 truncate">{p.reference || p.note || ''}</span>
-              <span className="font-bold text-foreground">{fmt(Number(p.amount))}</span>
+              <span className="font-bold text-foreground tabular-nums">{fmt(Number(p.amount))}</span>
               <button onClick={() => setToDelete(p.id)} className="text-destructive/60 hover:text-destructive p-1" aria-label="Delete payment"><Trash2 size={12} /></button>
             </div>
           ))}
