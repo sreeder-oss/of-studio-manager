@@ -238,14 +238,14 @@ const EstimateDetail: React.FC = () => {
       </div>
 
       {clientProposalUrl && (
-        <div className="bg-card border border-primary/25 rounded-2xl p-4 space-y-2">
+        <div className="bg-card border border-primary/25 rounded-2xl p-4 space-y-2 overflow-hidden min-w-0">
           <div className="flex items-center justify-between gap-2">
             <p className="text-[9px] font-bold uppercase tracking-widest text-primary">
               Branded Client Proposal Link
             </p>
             <span className="text-[9px] text-muted-foreground">Auto-included in Email · 1-Click Approval</span>
           </div>
-          <p className="text-[11px] font-mono text-muted-foreground truncate select-all">
+          <p className="text-[10px] font-mono text-muted-foreground break-all line-clamp-1">
             {clientProposalUrl}
           </p>
           <div className="flex gap-2">

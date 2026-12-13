@@ -593,11 +593,12 @@ function renderBack(ctx: RenderCtx, y: number): number {
     y = sectionLabel(ctx, y, 'Payment Instructions');
     const lines: string[] = [`Please make checks payable to ${ctx.payee.payee_name}.`];
     if (ctx.payee.zelle_contact) lines.push(`Zelle: ${ctx.payee.zelle_contact}`);
-    if (ctx.payee.stripe_pay_url) lines.push(`Pay Online (Bank / Card): ${ctx.payee.stripe_pay_url}`);
     const text = lines.join('\n');
     const wrapped = doc.splitTextToSize(text, CONTENT_W - 16) as string[];
+    const hasOnlineLink = Boolean(ctx.payee.stripe_pay_url);
     const lineH = 9.5 * 1.45;
-    const boxH = wrapped.length * lineH + 16;
+    const extraLinkH = hasOnlineLink ? lineH + 4 : 0;
+    const boxH = wrapped.length * lineH + extraLinkH + 16;
     y = ensureSpace(ctx, y, boxH);
     doc.setFillColor(...PANEL);
     doc.setDrawColor(...HAIRLINE);
@@ -608,6 +609,19 @@ function renderBack(ctx: RenderCtx, y: number): number {
     doc.setTextColor(...NAVY_SOFT);
     for (const ln of wrapped) {
       doc.text(ln, MARGIN + 8, py);
+      py += lineH;
+    }
+    if (hasOnlineLink && ctx.payee.stripe_pay_url) {
+      py += 2;
+      const linkLabel = 'Pay Online Now (US Bank Transfer / Card) ->';
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(9.5);
+      doc.setTextColor(...GREEN);
+      doc.textWithLink(linkLabel, MARGIN + 8, py, { url: ctx.payee.stripe_pay_url });
+      const labelW = doc.getTextWidth(linkLabel);
+      doc.setDrawColor(...GREEN);
+      doc.setLineWidth(0.5);
+      doc.line(MARGIN + 8, py + 2, MARGIN + 8 + labelW, py + 2);
       py += lineH;
     }
     y = py + 12;

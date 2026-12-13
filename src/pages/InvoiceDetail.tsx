@@ -425,8 +425,11 @@ const InvoiceDetail: React.FC = () => {
               </p>
               <span className="text-[9px] text-muted-foreground">Auto-included in Email &amp; PDF</span>
             </div>
-            <div className="bg-accent/80 border border-primary/25 rounded-xl p-3 space-y-2">
-              <p className="text-[11px] font-mono text-muted-foreground truncate select-all">
+            <div className="bg-accent/80 border border-primary/25 rounded-xl p-3 space-y-2 overflow-hidden min-w-0">
+              <p className="text-[11px] font-medium text-foreground truncate">
+                Secure Organic Finishes Invoice Page
+              </p>
+              <p className="text-[10px] font-mono text-muted-foreground break-all line-clamp-1">
                 {clientPortalUrl}
               </p>
               <div className="flex gap-2">
