@@ -28,6 +28,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           agreed_on?: string | null
           amount?: number
@@ -85,6 +86,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           created_at?: string | null
@@ -124,6 +126,7 @@ export type Database = {
           uploaded_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           file_url?: string | null
           id?: string
@@ -161,7 +164,7 @@ export type Database = {
           created_at: string | null
           direct_cost_subtotal: number
           id: string
-          line_items: Json
+          line_items: NonNullable<Json>
           model_used: string | null
           notes: string | null
           overhead_amount: number
@@ -180,13 +183,14 @@ export type Database = {
           user_id: string
           valid_until: string | null
         }
+        ComputedFields: never
         Insert: {
           area_sf?: number | null
           contact_id?: string | null
           created_at?: string | null
           direct_cost_subtotal?: number
           id?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           model_used?: string | null
           notes?: string | null
           overhead_amount?: number
@@ -211,7 +215,7 @@ export type Database = {
           created_at?: string | null
           direct_cost_subtotal?: number
           id?: string
-          line_items?: Json
+          line_items?: NonNullable<Json>
           model_used?: string | null
           notes?: string | null
           overhead_amount?: number
@@ -266,6 +270,7 @@ export type Database = {
           reference: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -310,13 +315,16 @@ export type Database = {
           id: string
           invoice_date: string
           invoice_number: string | null
-          line_items: Json
+          line_items: NonNullable<Json>
           notes: string | null
           paid: boolean
           paid_date: string | null
           payment_terms: string | null
           project_id: string | null
           status: string
+          stripe_checkout_url: string | null
+          stripe_payment_mode: string | null
+          stripe_session_id: string | null
           subtotal: number
           tax_amount: number
           tax_applied: number
@@ -326,9 +334,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
-          balance_due?: number | null
+          balance_due?: never
           contact_id?: string | null
           created_at?: string | null
           deposit_applied?: number
@@ -337,13 +346,16 @@ export type Database = {
           id?: string
           invoice_date?: string
           invoice_number?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           notes?: string | null
           paid?: boolean
           paid_date?: string | null
           payment_terms?: string | null
           project_id?: string | null
           status?: string
+          stripe_checkout_url?: string | null
+          stripe_payment_mode?: string | null
+          stripe_session_id?: string | null
           subtotal?: number
           tax_amount?: number
           tax_applied?: number
@@ -355,7 +367,7 @@ export type Database = {
         }
         Update: {
           amount_paid?: number
-          balance_due?: number | null
+          balance_due?: never
           contact_id?: string | null
           created_at?: string | null
           deposit_applied?: number
@@ -364,13 +376,16 @@ export type Database = {
           id?: string
           invoice_date?: string
           invoice_number?: string | null
-          line_items?: Json
+          line_items?: NonNullable<Json>
           notes?: string | null
           paid?: boolean
           paid_date?: string | null
           payment_terms?: string | null
           project_id?: string | null
           status?: string
+          stripe_checkout_url?: string | null
+          stripe_payment_mode?: string | null
+          stripe_session_id?: string | null
           subtotal?: number
           tax_amount?: number
           tax_applied?: number
@@ -415,6 +430,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           caption?: string | null
           id?: string
@@ -460,6 +476,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           contact_id?: string | null
@@ -514,6 +531,7 @@ export type Database = {
           user_id: string
           vendor: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string | null
@@ -524,7 +542,7 @@ export type Database = {
           project_id?: string | null
           receipt_date: string
           tax_deductible?: boolean | null
-          tax_year?: string | null
+          tax_year?: never
           updated_at?: string
           user_id?: string
           vendor?: string | null
@@ -539,7 +557,7 @@ export type Database = {
           project_id?: string | null
           receipt_date?: string
           tax_deductible?: boolean | null
-          tax_year?: string | null
+          tax_year?: never
           updated_at?: string
           user_id?: string
           vendor?: string | null
@@ -571,6 +589,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -636,6 +655,7 @@ export type Database = {
           user_id: string
           waste_factor: number
         }
+        ComputedFields: never
         Insert: {
           application_notes?: string | null
           coats?: number | null
@@ -689,6 +709,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -724,6 +745,7 @@ export type Database = {
           user_id: string
           zelle_contact: string | null
         }
+        ComputedFields: never
         Insert: {
           company_address?: string | null
           company_name?: string
