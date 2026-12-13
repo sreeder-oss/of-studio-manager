@@ -67,12 +67,10 @@ Deno.serve(async (req) => {
 
   // 2. Status check for Settings UI (never exposes keys)
   if (action === "status") {
-    const configured = stripeKey.startsWith("sk_test_") || stripeKey.startsWith("sk_live_");
-    const mode = stripeKey.startsWith("sk_live_")
-      ? "live"
-      : stripeKey.startsWith("sk_test_")
-        ? "test"
-        : "unconfigured";
+    const isLive = stripeKey.startsWith("sk_live_") || stripeKey.startsWith("rk_live_");
+    const isTest = stripeKey.startsWith("sk_test_") || stripeKey.startsWith("rk_test_");
+    const configured = isLive || isTest;
+    const mode = isLive ? "live" : isTest ? "test" : "unconfigured";
     return json(200, {
       configured,
       mode,
