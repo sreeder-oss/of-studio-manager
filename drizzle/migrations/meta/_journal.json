@@ -71,6 +71,13 @@
       "when": 1797189284016,
       "tag": "0009_apply_stripe_payment_links",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797193699276,
+      "tag": "0010_apply_public_share_tokens",
+      "breakpoints": true
     }
   ]
 }

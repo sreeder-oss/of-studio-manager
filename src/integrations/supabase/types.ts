@@ -172,6 +172,7 @@ export type Database = {
           profit_amount: number
           project_id: string | null
           prompt: string | null
+          public_token: string | null
           status: string
           subtotal: number
           system_id: string | null
@@ -198,6 +199,7 @@ export type Database = {
           profit_amount?: number
           project_id?: string | null
           prompt?: string | null
+          public_token?: string | null
           status?: string
           subtotal?: number
           system_id?: string | null
@@ -223,6 +225,7 @@ export type Database = {
           profit_amount?: number
           project_id?: string | null
           prompt?: string | null
+          public_token?: string | null
           status?: string
           subtotal?: number
           system_id?: string | null
@@ -321,6 +324,7 @@ export type Database = {
           paid_date: string | null
           payment_terms: string | null
           project_id: string | null
+          public_token: string | null
           status: string
           stripe_checkout_url: string | null
           stripe_payment_mode: string | null
@@ -352,6 +356,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           project_id?: string | null
+          public_token?: string | null
           status?: string
           stripe_checkout_url?: string | null
           stripe_payment_mode?: string | null
@@ -382,6 +387,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           project_id?: string | null
+          public_token?: string | null
           status?: string
           stripe_checkout_url?: string | null
           stripe_payment_mode?: string | null
