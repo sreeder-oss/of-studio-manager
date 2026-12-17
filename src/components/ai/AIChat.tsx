@@ -85,6 +85,32 @@ export const AIChat: React.FC = () => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
+  // Safe-fall handoff: pick up a prompt stashed by AIAssistant from ?aiPrompt=
+  useEffect(() => {
+    let raw: string | null = null;
+    try {
+      raw = window.sessionStorage.getItem('of-safefall-handoff');
+      if (raw) window.sessionStorage.removeItem('of-safefall-handoff');
+    } catch {
+      return;
+    }
+    if (!raw) return;
+
+    try {
+      const { prompt, autoRun } = JSON.parse(raw) as { prompt?: string; autoRun?: boolean };
+      const text = (prompt ?? '').trim();
+      if (!text) return;
+      if (autoRun) {
+        send({ text, currentPage: location.pathname });
+      } else {
+        setInput(text);
+      }
+    } catch {
+      /* malformed handoff — ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const toggleHandsFree = () => {
     const next = !handsFree;
     setHandsFree(next);

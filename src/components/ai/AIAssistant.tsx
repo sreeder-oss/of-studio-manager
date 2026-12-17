@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Sheet, SheetContent } from '@/components/ui/sheet';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import { useAIAssistantOptional } from '@/contexts/AIAssistantContext';
@@ -18,6 +18,38 @@ const useIsDesktop = () => {
 export const AIAssistant: React.FC = () => {
   const ctx = useAIAssistantOptional();
   const isDesktop = useIsDesktop();
+
+  // Safe-fall handoff: another page can hand a prompt to the assistant through
+  // ?aiPrompt=...&autoRun=1. Stash it, strip it from the URL, and open the chat.
+  const ctxRef = useRef(ctx);
+  ctxRef.current = ctx;
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const aiPrompt = params.get('aiPrompt');
+    if (!aiPrompt) return;
+
+    const autoRun = params.get('autoRun') === '1';
+    try {
+      window.sessionStorage.setItem(
+        'of-safefall-handoff',
+        JSON.stringify({ prompt: aiPrompt, autoRun })
+      );
+    } catch {
+      /* sessionStorage unavailable — nothing to hand off */
+    }
+
+    params.delete('aiPrompt');
+    params.delete('autoRun');
+    const query = params.toString();
+    window.history.replaceState(
+      window.history.state,
+      '',
+      `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`
+    );
+
+    ctxRef.current?.setOpen(true);
+  }, []);
+
   if (!ctx) return null;
   const { open, setOpen } = ctx;
 
