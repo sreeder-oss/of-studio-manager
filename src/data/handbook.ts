@@ -56,8 +56,8 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.11';
-export const HANDBOOK_LAST_UPDATED = 'December 13, 2026';
+export const HANDBOOK_VERSION = 'v1.12';
+export const HANDBOOK_LAST_UPDATED = 'December 17, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
@@ -533,6 +533,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-17',
+    version: 'v1.12',
+    summary:
+      'Added Division 09 Bid & Inquiry Triage inside Outreach Hub (/outreach → Bid Triage): paste PlanHub, BuildingConnected, GC invites, or client inquiries for instant DeepSeek V4.1 Flash / local rules scoring (1–5), relay-email stripping, canonical guardrails (>1,200 SF crew flag, lacquer/oil exclusion, night-shift HEPA advantage, travel >1.5 hr), 1-tap Save to Outreach / Create Bidding Project, and compliant draft-only Gmail replies.',
+    chaptersUpdated: ['02'],
+  },
   {
     date: '2026-12-13',
     version: 'v1.11',

@@ -4,6 +4,7 @@ import {
   Check,
   ChevronRight,
   Download,
+  FileSearch,
   Globe,
   Loader2,
   Mail,
@@ -28,6 +29,7 @@ import {
 import { LEAD_BATCHES } from '@/data/seedLeads';
 import { OutreachEmailModal } from '@/components/OutreachEmailModal';
 import { LeadVerifierModal, type VerifierModalTab } from '@/components/LeadVerifierModal';
+import { BidTriageModal } from '@/components/BidTriageModal';
 import { enrichContactWithAI, getOutreachSentInfo } from '@/lib/gmail';
 import { parseVerifiedLeadsCsv, planLeadSync } from '@/lib/leadSync';
 import { buildVerifiedLeadsCsv } from '@/lib/leadVerifier';
@@ -66,6 +68,7 @@ const Outreach: React.FC = () => {
   const [enrichingId, setEnrichingId] = useState<string | null>(null);
   const [isSyncingLeads, setIsSyncingLeads] = useState(false);
   const [verifierOpen, setVerifierOpen] = useState(false);
+  const [bidTriageOpen, setBidTriageOpen] = useState(false);
   const [verifierInitialTab, setVerifierInitialTab] = useState<VerifierModalTab>('paste');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -418,6 +421,15 @@ const Outreach: React.FC = () => {
             onChange={handleImportCsv}
             className="hidden"
           />
+          <button
+            type="button"
+            onClick={() => setBidTriageOpen(true)}
+            className="px-3 py-2 rounded-xl bg-primary text-primary-foreground hover:opacity-95 text-xs font-semibold flex items-center gap-1.5 shadow-glow transition-all"
+            title="Paste any PlanHub / BuildingConnected bid invite or client email for instant Division 09 triage & reply draft"
+          >
+            <FileSearch size={14} className="shrink-0" />
+            <span>Bid Triage</span>
+          </button>
           <button
             type="button"
             onClick={() => openVerifier('paste')}
@@ -909,6 +921,13 @@ const Outreach: React.FC = () => {
         initialTab={verifierInitialTab}
         onOpenChange={setVerifierOpen}
         contacts={contacts}
+      />
+
+      {/* Division 09 Bid & Inquiry Triage Modal */}
+      <BidTriageModal
+        open={bidTriageOpen}
+        onOpenChange={setBidTriageOpen}
+        existingContacts={contacts}
       />
     </div>
   );
