@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.12';
+export const HANDBOOK_VERSION = 'v1.13';
 export const HANDBOOK_LAST_UPDATED = 'December 17, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -218,7 +218,18 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         steps: [
           'Launch Finish Visualizer directly from a Project so raw site-walk photos and generated concepts save automatically to that job.',
           'Click Create Estimate inside a Project to hand off the projectId and client automatically to /estimates/new.',
-          'Log mid-job scope additions under the Change Orders tab so they merge cleanly into the final Invoice.',
+          'Log mid-job scope additions under the Change Orders tab so they merge cleanly into the final Invoice (and send any Change Order for formal DocuSign e-signature with 1 tap).',
+        ],
+      },
+      {
+        id: 'calendar-and-scriptivox',
+        heading: 'Google Calendar Scheduling & Scriptivox Voice/Transcript Notes',
+        body:
+          'Every Project header now includes 1-tap actions for Google Calendar scheduling and Scriptivox site-walk voice memo / call transcript structuring.',
+        bullets: [
+          'Schedule to Calendar: create a 1-hour Site Walk, a Multi-Day Plaster/Cure Job Block (2–3d, 3–5d, or 7–10d waterproof presets), or a Proposal Follow-Up and open it directly in Google Calendar or download an .ics invite.',
+          'Voice / Scriptivox Notes: dictate site-walk notes hands-free or paste/upload a Scriptivox transcript (.txt, .srt, .vtt) to extract finish systems, imperial sq ft, substrates, and canonical studio guardrails (>1,200 sq ft crew ceiling, no-lacquer/oil exclusion, 50% deposit sample board policy).',
+          'Append structured notes right to the Project record or tap Draft Estimate from Scope to hand off the extracted scope straight to /estimates/new.',
         ],
       },
     ],
@@ -393,6 +404,7 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
           'Create standalone invoices directly from Invoices (/invoices → + New Invoice) without needing an estimate first — ideal for deposits, sample boards, touch-ups, or quick billing.',
           'Track invoice status (Draft, Sent, Paid, Overdue) from /invoices and the main Dashboard KPI cards.',
           'Cleared Stripe ACH and Card payments are recorded automatically via the stripe-webhook edge function into the invoice payment ledger, flipping the invoice to Partial or Paid with zero manual entry.',
+          'DocuSign E-Signature: send any Estimate Proposal or Change Order for legally binding e-signature via the docusign-envelopes edge function (with duplicate-prevention transaction IDs, status refresh, and automatic Approved status sync via docusign-webhook). Test your DocuSign connection and copy the Connect 2.0 Webhook URL in Settings (/settings).',
         ],
       },
     ],
@@ -533,6 +545,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-17',
+    version: 'v1.13',
+    summary:
+      'Connected Studio Plugins Pack: added DocuSign E-Signatures on Proposals & Change Orders (docusign-envelopes + HMAC-verified docusign-webhook Edge Functions, SQL migration, duplicate-prevention transactionId, Settings connection tester), Google Calendar 1-tap Site Walk / Multi-Day Job Block / Follow-Up scheduling (+ .ics export) on Projects & Estimates, and Scriptivox Voice Memo / Call Transcript structuring with canonical guardrail detection inside Projects.',
+    chaptersUpdated: ['03', '06'],
+  },
   {
     date: '2026-12-17',
     version: 'v1.12',

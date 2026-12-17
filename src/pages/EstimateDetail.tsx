@@ -1,7 +1,7 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { ChevronLeft, Shield, CheckCircle, Clock, Send, FileDown, Pencil, ArrowRight, Mail, Copy, ExternalLink } from 'lucide-react';
+import { ChevronLeft, Shield, CheckCircle, Clock, Send, FileDown, Pencil, ArrowRight, Mail, Copy, ExternalLink, FileSignature, RefreshCw, Loader2, Calendar } from 'lucide-react';
 import { useEstimate, useDeleteEstimate } from '@/hooks/useEstimates';
 import { useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
@@ -10,11 +10,13 @@ import { useProjects } from '@/hooks/useProjects';
 import { useConvertEstimateToInvoice } from '@/hooks/useInvoices';
 import { useSystems } from '@/hooks/useSystems';
 import { CostBreakdown } from '@/components/CostBreakdown';
+import { ScheduleCalendarModal } from '@/components/ScheduleCalendarModal';
 import { useAIPageContext } from '@/hooks/useAIPageContext';
 import { useSettings, renderTerms, depositAmount, pctLabel } from '@/hooks/useSettings';
 import { isPriceBookLines, toPriceRows, linesMatchSubtotal, rowsSum, totalSf, pricePerSf } from '@/lib/estimateLines';
 import { openGmailCompose } from '@/lib/gmail';
 import { buildClientEstimateUrl } from '@/lib/clientPortal';
+import { readDocuSignFields, formatDocuSignStatus, sendEstimateForSignature, refreshDocuSignStatus } from '@/lib/docusign';
 import { toast } from 'sonner';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
 import {
@@ -41,8 +43,20 @@ const EstimateDetail: React.FC = () => {
   const [depMethod, setDepMethod] = React.useState<PaymentMethod | ''>('');
   const [depRef, setDepRef] = React.useState('');
   const [confirmDeleteOpen, setConfirmDeleteOpen] = React.useState(false);
+  const [dsEmail, setDsEmail] = React.useState('');
+  const [dsSending, setDsSending] = React.useState(false);
+  const [dsRefreshing, setDsRefreshing] = React.useState(false);
+  const [calendarOpen, setCalendarOpen] = React.useState(false);
   const { settings } = useSettings();
   const { data: systems = [] } = useSystems();
+
+  React.useEffect(() => {
+    const existing = readDocuSignFields(estimate).signerEmail;
+    const fallback = contact?.email || '';
+    if (!dsEmail && (existing || fallback)) {
+      setDsEmail(existing || fallback);
+    }
+  }, [estimate, contact?.email, dsEmail]);
 
   useAIPageContext(estimate ? {
     kind: 'estimate', id: estimate.id,
@@ -158,6 +172,51 @@ const EstimateDetail: React.FC = () => {
   const estAny = estimate as unknown as Record<string, unknown>;
   const publicToken = typeof estAny.public_token === 'string' && estAny.public_token ? estAny.public_token : null;
   const clientProposalUrl = publicToken ? buildClientEstimateUrl(publicToken) : null;
+  const ds = readDocuSignFields(estimate);
+  const dsBadge = formatDocuSignStatus(ds.status);
+
+  const handleSendDocuSign = async () => {
+    const targetEmail = dsEmail.trim() || contact?.email?.trim() || '';
+    if (!targetEmail || !targetEmail.includes('@')) {
+      toast.error('Enter a valid client email for DocuSign');
+      return;
+    }
+    setDsSending(true);
+    try {
+      const res = await sendEstimateForSignature({
+        estimateId: estimate.id,
+        signerEmail: targetEmail,
+        signerName: contact?.name || 'Client',
+      });
+      await queryClient.invalidateQueries({ queryKey: ['estimates'] });
+      toast.success(
+        res.alreadyExisted
+          ? `Existing DocuSign envelope active (${res.status})`
+          : `Proposal sent via DocuSign to ${res.signerEmail}`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'DocuSign send failed');
+    } finally {
+      setDsSending(false);
+    }
+  };
+
+  const handleRefreshDocuSign = async () => {
+    setDsRefreshing(true);
+    try {
+      const res = await refreshDocuSignStatus({ recordType: 'estimate', recordId: estimate.id });
+      await queryClient.invalidateQueries({ queryKey: ['estimates'] });
+      toast.success(
+        res.autoApproved
+          ? 'DocuSign completed — Proposal automatically marked Approved!'
+          : `DocuSign status: ${formatDocuSignStatus(res.status).label}`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not refresh DocuSign status');
+    } finally {
+      setDsRefreshing(false);
+    }
+  };
 
   const handleCopyProposalLink = async () => {
     if (!clientProposalUrl) return;
@@ -225,6 +284,9 @@ const EstimateDetail: React.FC = () => {
           <button onClick={handleEmailEstimate} className="flex items-center gap-1 text-primary hover:text-primary/80 text-[11px] font-bold uppercase tracking-widest" title="Draft estimate email in Gmail">
             <Mail size={14} /> Email
           </button>
+          <button onClick={() => setCalendarOpen(true)} className="flex items-center gap-1 text-primary hover:text-primary/80 text-[11px] font-bold uppercase tracking-widest" title="Schedule site walk, job block, or follow-up in Google Calendar">
+            <Calendar size={14} /> Calendar
+          </button>
           <button onClick={openConvert}
             disabled={convertInvoice.isPending || !(estimate.status === 'Approved' || estimate.status === 'Invoiced')}
             title={estimate.status === 'Approved' || estimate.status === 'Invoiced' ? undefined : 'Set status to Approved to convert'}
@@ -267,6 +329,111 @@ const EstimateDetail: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* DocuSign E-Signature Card */}
+      <div className="bg-card border border-border rounded-2xl p-4 space-y-2.5 overflow-hidden min-w-0">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-1.5">
+            <FileSignature size={14} className="text-primary" />
+            <p className="text-[9px] font-bold uppercase tracking-widest text-foreground">
+              DocuSign E-Signature
+            </p>
+          </div>
+          <span
+            className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
+              dsBadge.tone === 'green'
+                ? 'bg-primary/10 text-primary border-primary/25'
+                : dsBadge.tone === 'amber'
+                  ? 'bg-warning/10 text-warning border-warning/25'
+                  : dsBadge.tone === 'red'
+                    ? 'bg-destructive/10 text-destructive border-destructive/25'
+                    : 'bg-accent text-muted-foreground border-border'
+            }`}
+          >
+            {dsBadge.label}
+          </span>
+        </div>
+
+        {ds.envelopeId ? (
+          <div className="flex items-center justify-between gap-2 flex-wrap text-[11px] text-muted-foreground">
+            <div className="min-w-0">
+              <p className="truncate">
+                Signer: <span className="text-foreground font-medium">{ds.signerEmail || contact?.email || 'Client'}</span>
+              </p>
+              <p className="text-[10px] font-mono text-muted-foreground/80 truncate">
+                Envelope: {ds.envelopeId.slice(0, 12)}…{ds.completedAt ? ` · Signed ${new Date(ds.completedAt).toLocaleDateString()}` : ds.sentAt ? ` · Sent ${new Date(ds.sentAt).toLocaleDateString()}` : ''}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleRefreshDocuSign}
+                disabled={dsRefreshing}
+                className="px-3 py-1.5 rounded-lg border border-border bg-accent hover:border-primary/40 text-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5 disabled:opacity-50"
+              >
+                {dsRefreshing ? <Loader2 size={11} className="animate-spin" /> : <RefreshCw size={11} />}
+                Refresh Status
+              </button>
+              {(ds.status === 'declined' || ds.status === 'voided') && (
+                <button
+                  type="button"
+                  onClick={handleSendDocuSign}
+                  disabled={dsSending}
+                  className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5 disabled:opacity-50"
+                >
+                  {dsSending ? <Loader2 size={11} className="animate-spin" /> : <FileSignature size={11} />}
+                  Resend
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              type="email"
+              inputMode="email"
+              placeholder="Client signer email..."
+              aria-label="DocuSign signer email"
+              value={dsEmail}
+              onChange={(e) => setDsEmail(e.target.value)}
+              className="flex-1 bg-accent border border-border rounded-lg px-3 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
+            />
+            <button
+              type="button"
+              onClick={handleSendDocuSign}
+              disabled={dsSending || !linesOk}
+              className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 disabled:opacity-50 shrink-0"
+            >
+              {dsSending ? <Loader2 size={12} className="animate-spin" /> : <FileSignature size={12} />}
+              {dsSending ? 'Sending…' : 'Send via DocuSign'}
+            </button>
+            {ds.transactionId && (
+              <button
+                type="button"
+                onClick={handleRefreshDocuSign}
+                disabled={dsRefreshing}
+                className="px-3 py-2 rounded-lg border border-border bg-accent text-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1"
+                title="Reconcile pending DocuSign transaction"
+              >
+                <RefreshCw size={11} /> Reconcile
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <ScheduleCalendarModal
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        defaultKind={estimate.status === 'Approved' ? 'job_block' : 'follow_up'}
+        projectName={project?.name}
+        clientName={contact?.name}
+        clientPhone={contact?.phone}
+        clientEmail={contact?.email}
+        address={project?.address || contact?.address}
+        startDate={project?.start_date}
+        scopeNote={`Estimate Total: ${money(total)} (${pctLabel(settings.default_deposit_pct)}% deposit: ${money(deposit)})`}
+      />
 
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>

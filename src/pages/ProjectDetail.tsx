@@ -1,8 +1,8 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React, { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, MapPin, Calendar, DollarSign, TrendingUp, FileText, Receipt, FileBox, Camera, Plus, Trash2, Upload, X, Wand2 } from 'lucide-react';
-import { useProjects } from '@/hooks/useProjects';
+import { ChevronLeft, MapPin, Calendar, DollarSign, TrendingUp, FileText, Receipt, FileBox, Camera, Plus, Trash2, Upload, X, Wand2, Mic } from 'lucide-react';
+import { useProjects, useSaveProject } from '@/hooks/useProjects';
 import { useContacts } from '@/hooks/useContacts';
 import { useEstimates } from '@/hooks/useEstimates';
 import { useInvoices } from '@/hooks/useInvoices';
@@ -14,6 +14,8 @@ import { useAIPageContext } from '@/hooks/useAIPageContext';
 import { toast } from 'sonner';
 import { SignedImage, SignedLink } from '@/components/SignedAsset';
 import { ChangeOrdersTab } from '@/components/project/ChangeOrdersTab';
+import { VoiceMemoTranscriptModal } from '@/components/project/VoiceMemoTranscriptModal';
+import { ScheduleCalendarModal } from '@/components/ScheduleCalendarModal';
 import { useChangeOrders, approvedChangesTotal } from '@/hooks/useChangeOrders';
 
 type Tab = 'overview' | 'changes' | 'estimates' | 'receipts' | 'documents' | 'photos';
@@ -40,8 +42,11 @@ const ProjectDetail: React.FC = () => {
   const deleteDocMut = useDeleteDocument();
   const savePhoto = useSavePhoto();
   const deletePhotoMut = useDeletePhoto();
+  const saveProject = useSaveProject();
 
   const [activeTab, setActiveTab] = useState<Tab>('overview');
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [transcriptOpen, setTranscriptOpen] = useState(false);
   const { data: changeOrders = [] } = useChangeOrders(id);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -142,7 +147,61 @@ const ProjectDetail: React.FC = () => {
           {project.start_date && <span className="flex items-center gap-1"><Calendar size={12} /> {parseLocalDate(project.start_date).toLocaleDateString()}</span>}
           {contractValue > 0 && <span className="flex items-center gap-1 text-primary font-bold"><DollarSign size={12} /> {contractValue.toLocaleString()}</span>}
         </div>
+        <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-border/60">
+          <button
+            type="button"
+            onClick={() => setCalendarOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-primary/35 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
+          >
+            <Calendar size={12} /> Schedule to Calendar
+          </button>
+          <button
+            type="button"
+            onClick={() => setTranscriptOpen(true)}
+            className="px-3 py-1.5 rounded-lg border border-border bg-accent hover:border-primary/40 text-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
+          >
+            <Mic size={12} className="text-primary" /> Voice / Scriptivox Notes
+          </button>
+        </div>
       </div>
+
+      <ScheduleCalendarModal
+        open={calendarOpen}
+        onOpenChange={setCalendarOpen}
+        defaultKind={project.status === 'Bidding' ? 'site_walk' : 'job_block'}
+        projectName={project.name}
+        clientName={contact?.name}
+        clientPhone={contact?.phone}
+        clientEmail={contact?.email}
+        address={project.address || contact?.address}
+        startDate={project.start_date}
+        scopeNote={project.notes ? project.notes.slice(0, 260) : undefined}
+      />
+
+      <VoiceMemoTranscriptModal
+        open={transcriptOpen}
+        onOpenChange={setTranscriptOpen}
+        projectName={project.name}
+        existingNotes={project.notes}
+        saving={saveProject.isPending}
+        onSaveNotes={async (combinedNotes) => {
+          await saveProject.mutateAsync({
+            id: project.id,
+            name: project.name,
+            contact_id: project.contact_id,
+            status: project.status,
+            address: project.address,
+            start_date: project.start_date,
+            end_date: project.end_date,
+            contract_value: project.contract_value,
+            notes: combinedNotes,
+          });
+          toast.success('Structured site-walk notes saved to project');
+        }}
+        onDraftEstimate={(aiPrompt) => {
+          navigate(`/estimates/new?projectId=${project.id}&aiPrompt=${encodeURIComponent(aiPrompt)}`);
+        }}
+      />
 
       {/* Tabs */}
       <div className="flex gap-1 overflow-x-auto no-scrollbar bg-card border border-border rounded-xl p-1">
@@ -208,14 +267,29 @@ const ProjectDetail: React.FC = () => {
           )}
           {project.notes && (
             <div className="bg-card p-4 rounded-xl border border-border">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mb-1">Notes</p>
-              <p className="text-foreground text-sm">{project.notes}</p>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Notes</p>
+                <button
+                  type="button"
+                  onClick={() => setTranscriptOpen(true)}
+                  className="text-[9px] font-bold uppercase tracking-widest text-primary hover:underline inline-flex items-center gap-1"
+                >
+                  <Mic size={10} /> Add Voice / Transcript
+                </button>
+              </div>
+              <p className="text-foreground text-sm whitespace-pre-line">{project.notes}</p>
             </div>
           )}
         </div>
       )}
 
-      {activeTab === 'changes' && id && <ChangeOrdersTab projectId={id} />}
+      {activeTab === 'changes' && id && (
+        <ChangeOrdersTab
+          projectId={id}
+          clientName={contact?.name}
+          clientEmail={contact?.email || undefined}
+        />
+      )}
 
       {activeTab === 'estimates' && (
         <div className="space-y-2">

@@ -5,3 +5,6 @@ verify_jwt = false
 
 [functions.client-portal]
 verify_jwt = false
+
+[functions.docusign-webhook]
+verify_jwt = false

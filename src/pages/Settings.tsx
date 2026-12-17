@@ -16,9 +16,10 @@ import {
   getStoredVisualizerKey,
   setStoredVisualizerKey,
 } from '@/lib/aiModels';
-import { Check, Brain, Key, Eye, EyeOff, ShieldCheck, Sparkles, Landmark, Copy, Loader2 } from 'lucide-react';
+import { Check, Brain, Key, Eye, EyeOff, ShieldCheck, Sparkles, Landmark, Copy, Loader2, FileSignature, Calendar, Mic } from 'lucide-react';
 import { toast } from 'sonner';
 import { getStripeStatus, getStripeWebhookUrl, type StripeStatusResult } from '@/lib/stripePayments';
+import { getDocuSignStatus, getDocuSignWebhookUrl, type DocuSignStatusResult } from '@/lib/docusign';
 
 type PctKey = 'default_tax_rate' | 'default_deposit_pct' | 'default_waste_factor' | 'sundries_pct';
 type MoneyKey = 'minimum_charge' | 'mobilization_fee';
@@ -54,6 +55,9 @@ const Settings: React.FC = () => {
   const [stripeStatus, setStripeStatus] = useState<StripeStatusResult | null>(null);
   const [checkingStripe, setCheckingStripe] = useState(false);
   const webhookUrl = getStripeWebhookUrl();
+  const [dsStatus, setDsStatus] = useState<DocuSignStatusResult | null>(null);
+  const [checkingDs, setCheckingDs] = useState(false);
+  const dsWebhookUrl = getDocuSignWebhookUrl();
 
   const handleCheckStripe = async () => {
     setCheckingStripe(true);
@@ -76,6 +80,34 @@ const Settings: React.FC = () => {
     try {
       await navigator.clipboard.writeText(webhookUrl);
       toast.success('Stripe webhook URL copied');
+    } catch {
+      toast.error('Could not copy automatically');
+    }
+  };
+
+  const handleCheckDocuSign = async () => {
+    setCheckingDs(true);
+    try {
+      const status = await getDocuSignStatus();
+      setDsStatus(status);
+      if (status.configured) {
+        toast.success(`DocuSign connected (${status.environment === 'prod' ? 'Production' : 'Developer Demo'}${status.accountName ? ` · ${status.accountName}` : ''})`);
+      } else if (status.error) {
+        toast.error(status.error);
+      } else {
+        toast.message('DocuSign secrets not added yet in Cloud Secrets');
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not check DocuSign status');
+    } finally {
+      setCheckingDs(false);
+    }
+  };
+
+  const handleCopyDsWebhookUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(dsWebhookUrl);
+      toast.success('DocuSign Connect webhook URL copied');
     } catch {
       toast.error('Could not copy automatically');
     }
@@ -321,6 +353,105 @@ const Settings: React.FC = () => {
                 <Copy size={11} /> Copy
               </button>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="bg-card border border-border rounded-xl p-4 space-y-4">
+        <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Connected Studio Plugins</p>
+
+        {/* DocuSign E-Signature */}
+        <div className="space-y-2.5">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex items-center gap-1.5">
+              <FileSignature size={13} className="text-primary" />
+              <span className="text-[10px] font-bold uppercase tracking-widest text-foreground">
+                DocuSign E-Signature (Proposals &amp; Change Orders)
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCheckDocuSign}
+              disabled={checkingDs}
+              className="px-3 py-1 rounded-lg border border-primary/40 text-primary text-[10px] font-bold uppercase tracking-widest hover:bg-primary/10 disabled:opacity-50 inline-flex items-center gap-1.5"
+            >
+              {checkingDs ? <><Loader2 size={11} className="animate-spin" /> Checking…</> : 'Test Connection'}
+            </button>
+          </div>
+
+          {dsStatus && (
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap gap-2 text-[10px]">
+                <span className={`px-2 py-0.5 rounded border font-bold uppercase tracking-wider ${
+                  dsStatus.configured
+                    ? 'bg-primary/10 text-primary border-primary/25'
+                    : 'bg-warning/10 text-warning border-warning/25'
+                }`}>
+                  {dsStatus.configured
+                    ? `${dsStatus.environment === 'prod' ? 'Production' : 'Developer Demo'} Connected${dsStatus.accountName ? ` · ${dsStatus.accountName}` : ''}`
+                    : 'DocuSign Secrets Pending'}
+                </span>
+                <span className={`px-2 py-0.5 rounded border font-bold uppercase tracking-wider ${
+                  dsStatus.webhookConfigured
+                    ? 'bg-primary/10 text-primary border-primary/25'
+                    : 'bg-muted text-muted-foreground border-border'
+                }`}>
+                  {dsStatus.webhookConfigured ? 'Connect HMAC Set' : 'Connect HMAC Pending'}
+                </span>
+              </div>
+              {dsStatus.error && (
+                <p className="text-[11px] text-warning leading-snug break-all">{dsStatus.error}</p>
+              )}
+            </div>
+          )}
+
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            Configure <code className="text-[10px]">DOCUSIGN_INTEGRATION_KEY</code>, <code className="text-[10px]">DOCUSIGN_USER_ID</code>, <code className="text-[10px]">DOCUSIGN_RSA_PRIVATE_KEY</code> (or <code className="text-[10px]">DOCUSIGN_ACCESS_TOKEN</code>), <code className="text-[10px]">DOCUSIGN_ENV</code> (<code className="text-[10px]">demo</code> / <code className="text-[10px]">prod</code>), and <code className="text-[10px]">DOCUSIGN_CONNECT_HMAC_KEY</code> in <span className="font-semibold text-foreground">Supabase Edge Function Secrets</span>.
+          </p>
+
+          <div className="space-y-1">
+            <label className={labelCls}>DocuSign Connect 2.0 Webhook URL</label>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                readOnly
+                value={dsWebhookUrl}
+                className="flex-1 bg-accent/60 border border-border rounded-lg py-1.5 px-2.5 text-[11px] font-mono text-muted-foreground outline-none select-all"
+              />
+              <button
+                type="button"
+                onClick={handleCopyDsWebhookUrl}
+                className="shrink-0 px-3 py-1.5 rounded-lg border border-border bg-card hover:border-primary/40 text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1"
+              >
+                <Copy size={11} /> Copy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Google Calendar & Scriptivox Quick Status */}
+        <div className="pt-3 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div className="p-3 rounded-lg bg-accent/40 border border-border space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground">
+                <Calendar size={12} className="text-primary" /> Google Calendar
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25">Active</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              1-tap Site Walk, Multi-Day Plaster/Cure Block, and Proposal Follow-Up scheduling (+ <code className="text-[10px]">.ics</code> export) inside Projects &amp; Estimates.
+            </p>
+          </div>
+          <div className="p-3 rounded-lg bg-accent/40 border border-border space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-foreground">
+                <Mic size={12} className="text-primary" /> Scriptivox Notes
+              </span>
+              <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-primary/15 text-primary border border-primary/25">Active</span>
+            </div>
+            <p className="text-[11px] text-muted-foreground leading-snug">
+              Record site-walk voice memos or paste Scriptivox call transcripts inside Projects to extract structured job notes &amp; estimate scope.
+            </p>
           </div>
         </div>
       </section>
