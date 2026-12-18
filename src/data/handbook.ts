@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.14';
+export const HANDBOOK_VERSION = 'v1.15';
 export const HANDBOOK_LAST_UPDATED = 'December 18, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -227,7 +227,7 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         body:
           'Every Project header now includes 1-tap actions for Google Calendar scheduling and Scriptivox site-walk voice memo / call transcript structuring.',
         bullets: [
-          'Voice Laser Takeoff (AMES 60M / BLE-Ready): tap Laser Takeoff from Dashboard, Project Detail, or Estimate Create to read laser dimensions aloud ("North wall 14 feet 6 inches by 9 feet", "Minus window 4 by 5", "Lock height 9 feet", "New area Master Shower"). Spoken read-back confirms each measurement hands-free, calculates Gross − Deductions = Net SF (rounded to whole SF for Estimates), previews material containers with 12% waste, and saves directly to Project Notes or pushes pre-filled Areas into Estimate Create.',
+          'Voice Laser Takeoff & 2D Architectural Sketch (AMES 60M / BLE-Ready): tap Laser Takeoff from Dashboard, Project Detail, or Estimate Create to snap up to 4 corner photos (with optional AI feature detection), lock ceiling height, add Ceilings (auto-filled from room dimensions or spoken), add/subtract Windows & Doors by voice or 1-tap chips, and view a live to-scale 2D Top-Down Floor Plan + Unfolded Wall Elevations SVG. Export or save the branded Sketch Card PNG directly to Project Photos, save notes to the Project, or push whole-number Net SF Areas into Estimate Create.',
           'Schedule to Calendar: create a 1-hour Site Walk, a Multi-Day Plaster/Cure Job Block (2–3d, 3–5d, or 7–10d waterproof presets), or a Proposal Follow-Up and open it directly in Google Calendar or download an .ics invite.',
           'Voice / Scriptivox Notes: dictate site-walk notes hands-free or paste/upload a Scriptivox transcript (.txt, .srt, .vtt) to extract finish systems, imperial sq ft, substrates, and canonical studio guardrails (>1,200 sq ft crew ceiling, no-lacquer/oil exclusion, 50% deposit sample board policy).',
           'Append structured notes right to the Project record or tap Draft Estimate from Scope to hand off the extracted scope straight to /estimates/new.',
@@ -546,6 +546,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-18',
+    version: 'v1.15',
+    summary:
+      '2D Architectural Room Sketch, Corner Photos, Ceiling & Window/Door Controls: upgraded Voice Laser Takeoff with a live deterministic 2D Top-Down Floor Plan + Unfolded Wall Elevations SVG, 1-tap Ceiling auto-add (from room walls or voice), 1-tap Add/Subtract Window & Door controls with distinct architectural door/window cutouts, up to 4 corner reference photos with optional OpenRouter AI feature detection, and branded Sketch Card PNG export directly into Project Photos.',
+    chaptersUpdated: ['03'],
+  },
   {
     date: '2026-12-18',
     version: 'v1.14',

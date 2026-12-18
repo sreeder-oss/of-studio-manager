@@ -196,6 +196,16 @@ const ProjectDetail: React.FC = () => {
           });
           toast.success('Laser takeoff saved to project notes');
         }}
+        onSaveSketchToProject={async (pngFile, caption) => {
+          if (!user) throw new Error('Sign in required to upload project photos');
+          const url = await uploadProjectPhoto(user.id, pngFile);
+          await savePhoto.mutateAsync({
+            project_id: project.id,
+            image_url: url,
+            caption,
+            phase: 'Before',
+          });
+        }}
         onPushToEstimate={(handoff) => {
           savePendingTakeoffHandoff(handoff);
           navigate(`/estimates/new?projectId=${project.id}&takeoff=1`);

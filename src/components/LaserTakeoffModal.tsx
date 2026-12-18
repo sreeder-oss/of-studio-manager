@@ -15,6 +15,13 @@ import {
   Save,
   Wand2,
   Package,
+  Camera,
+  Upload,
+  Download,
+  Sparkles,
+  Loader2,
+  LayoutGrid,
+  X,
 } from 'lucide-react';
 import {
   Dialog,
@@ -29,15 +36,27 @@ import {
   computeTakeoffTotals,
   formatFeetInches,
   formatTakeoffForProjectNotes,
+  inferSurfaceType,
   loadProjectTakeoffDraft,
   newTakeoffId,
   parseImperialLengthFt,
   parseVoiceUtterance,
   rowSqFt,
   saveProjectTakeoffDraft,
+  type MeasurementSurface,
   type PendingTakeoffHandoff,
   type TakeoffArea,
 } from '@/lib/laserTakeoff';
+import {
+  buildRoomSketchSvg,
+  renderSketchCardPng,
+  suggestCeilingDimensions,
+} from '@/lib/roomSketch';
+import {
+  fileToCompactDataUrl,
+  scanCornerPhotosForFeatures,
+  type RoomPhotoScanResult,
+} from '@/lib/roomPhotoScan';
 import { useSystems } from '@/hooks/useSystems';
 import { useSettings } from '@/hooks/useSettings';
 import { materialUnits } from '@/lib/pricing';
@@ -46,11 +65,13 @@ import { toast } from 'sonner';
 interface LaserTakeoffModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Optional project context (enables caching per project + Save to Project Notes) */
+  /** Optional project context (enables caching per project + Save to Project Notes & Photos) */
   projectId?: string;
   projectName?: string;
   savingToProject?: boolean;
   onSaveToProject?: (formattedNotesBlock: string, areas: TakeoffArea[]) => Promise<void>;
+  /** Optional: upload rendered 2D Sketch Card PNG directly to Project Photos */
+  onSaveSketchToProject?: (pngFile: File, caption: string) => Promise<void>;
   /** Called when Shawn taps "Push to Estimate" — receives whole-number rounded Net SF areas */
   onPushToEstimate?: (handoff: PendingTakeoffHandoff) => void;
   /** Optional shortcut to Finish Visualizer */
@@ -106,6 +127,7 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
   projectName,
   savingToProject = false,
   onSaveToProject,
+  onSaveSketchToProject,
   onPushToEstimate,
   onOpenVisualizer,
   pushButtonLabel = 'Push to Estimate',
@@ -114,6 +136,7 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
   const { data: systems = [] } = useSystems();
   const { settings } = useSettings();
 
+  const [activeTab, setActiveTab] = useState<'measure' | 'sketch'>('measure');
   const [areas, setAreas] = useState<TakeoffArea[]>(() => {
     const cached = loadProjectTakeoffDraft(cacheKey);
     return cached ?? [createInitialArea(projectName || 'Main Area')];
@@ -130,14 +153,22 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
   const [manualWidth, setManualWidth] = useState('');
   const [manualHeight, setManualHeight] = useState('');
   const [manualKind, setManualKind] = useState<'add' | 'deduct'>('add');
+  const [manualSurface, setManualSurface] = useState<MeasurementSurface>('wall');
 
+  // Corner photos & AI scan state
+  const [cornerPhotos, setCornerPhotos] = useState<string[]>([]);
+  const [scanningPhotos, setScanningPhotos] = useState(false);
+  const [photoScan, setPhotoScan] = useState<RoomPhotoScanResult | null>(null);
+  const [exportingSketch, setExportingSketch] = useState(false);
+
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const keepListeningRef = useRef(false);
   const activeAreaRef = useRef<TakeoffArea | null>(null);
   const readBackRef = useRef(readBackOn);
   readBackRef.current = readBackOn;
 
-  // Hydrate cached takeoff when modal opens for a project
   useEffect(() => {
     if (!open) return;
     const cached = loadProjectTakeoffDraft(cacheKey);
@@ -153,7 +184,6 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
     setLastFeedback('');
   }, [open, cacheKey, projectName]);
 
-  // Persist draft automatically so Shawn never loses measurements mid-walk
   useEffect(() => {
     if (!open) return;
     saveProjectTakeoffDraft(cacheKey, areas);
@@ -170,6 +200,15 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
     [activeArea],
   );
   const grandTotals = useMemo(() => computeTakeoffTotals(areas), [areas]);
+  const suggestedCeiling = useMemo(
+    () => (activeArea ? suggestCeilingDimensions(activeArea) : null),
+    [activeArea],
+  );
+
+  const liveSketchSvg = useMemo(() => {
+    if (!activeArea) return '';
+    return buildRoomSketchSvg(activeArea, { projectName });
+  }, [activeArea, projectName]);
 
   const previewSystem = useMemo(
     () => systems.find((s) => s.id === previewSystemId) ?? null,
@@ -180,23 +219,42 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
     return materialUnits(previewSystem as any, grandTotals.roundedNetSf, settings.default_waste_factor);
   }, [previewSystem, grandTotals.roundedNetSf, settings.default_waste_factor]);
 
+  const appendRowToActiveArea = (row: {
+    label: string;
+    widthFt: number;
+    heightFt: number;
+    kind: 'add' | 'deduct';
+    surface: MeasurementSurface;
+    source: 'voice' | 'manual' | 'bosch_ble';
+    rawText?: string;
+  }) => {
+    const current = activeAreaRef.current;
+    if (!current) return;
+    const withId = { ...row, id: newTakeoffId() };
+    setAreas((prev) =>
+      prev.map((a) => (a.id === current.id ? { ...a, rows: [...a.rows, withId] } : a)),
+    );
+    const sf = Math.round(rowSqFt(withId));
+    const msg =
+      withId.kind === 'deduct'
+        ? `Minus ${withId.label}, ${sf} square feet`
+        : `${withId.label}, ${sf} square feet`;
+    setLastFeedback(msg);
+    if (row.source === 'voice') {
+      speakBack(msg, readBackRef.current);
+    }
+  };
+
   const applyVoiceText = (utterance: string) => {
     const current = activeAreaRef.current;
     if (!current) return;
     const parsed = parseVoiceUtterance(utterance, current.lockedHeightFt);
 
     if (parsed.type === 'measurement') {
-      const row = { ...parsed.row, id: newTakeoffId() };
-      const sf = Math.round(rowSqFt(row));
-      setAreas((prev) =>
-        prev.map((a) => (a.id === current.id ? { ...a, rows: [...a.rows, row] } : a)),
-      );
-      const msg =
-        row.kind === 'deduct'
-          ? `Minus ${row.label}, ${sf} square feet`
-          : `${row.label}, ${sf} square feet`;
-      setLastFeedback(msg);
-      speakBack(msg, readBackRef.current);
+      appendRowToActiveArea({
+        ...parsed.row,
+        surface: parsed.row.surface ?? inferSurfaceType(parsed.row.label, parsed.row.kind),
+      });
       return;
     }
 
@@ -290,7 +348,6 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
         }
       };
       rec.onend = () => {
-        // Mobile Chrome stops continuous recognition after pauses; auto-restart while Shawn has mic armed
         if (keepListeningRef.current) {
           try {
             rec.start();
@@ -317,7 +374,6 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
     else startListening();
   };
 
-  // Ensure mic stops cleanly on unmount / modal close
   useEffect(() => {
     if (!open) stopListening();
     return () => stopListening();
@@ -329,29 +385,167 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
     const w = parseImperialLengthFt(manualWidth);
     const h = manualHeight.trim()
       ? parseImperialLengthFt(manualHeight)
-      : activeArea.lockedHeightFt;
+      : manualSurface === 'wall'
+        ? activeArea.lockedHeightFt
+        : null;
     if (!w || w <= 0) {
       toast.error('Enter width (e.g. 14\' 6" or 14.5 or 24 in)');
       return;
     }
     if (!h || h <= 0) {
-      toast.error('Enter height or lock a room ceiling height');
+      toast.error(manualSurface === 'ceiling' ? 'Enter ceiling length' : 'Enter height or lock a ceiling height');
       return;
     }
-    const row = {
-      id: newTakeoffId(),
-      label: manualLabel.trim() || (manualKind === 'deduct' ? 'Opening Deduction' : `Wall ${activeArea.rows.length + 1}`),
+    const defaultLabel =
+      manualSurface === 'ceiling'
+        ? 'Ceiling'
+        : manualSurface === 'door'
+          ? 'Door'
+          : manualSurface === 'window'
+            ? 'Window'
+            : manualKind === 'deduct'
+              ? 'Opening Deduction'
+              : `Wall ${activeArea.rows.length + 1}`;
+
+    appendRowToActiveArea({
+      label: manualLabel.trim() || defaultLabel,
       widthFt: w,
       heightFt: h,
       kind: manualKind,
-      source: 'manual' as const,
-    };
-    setAreas((prev) =>
-      prev.map((a) => (a.id === activeArea.id ? { ...a, rows: [...a.rows, row] } : a)),
-    );
+      surface: manualSurface,
+      source: 'manual',
+    });
     setManualLabel('');
     setManualWidth('');
-    if (!activeArea.lockedHeightFt) setManualHeight('');
+    if (!activeArea.lockedHeightFt || manualSurface !== 'wall') setManualHeight('');
+  };
+
+  // 1-Tap Ceiling, Door, and Window quick helpers
+  const handleQuickAddCeiling = () => {
+    if (suggestedCeiling) {
+      appendRowToActiveArea({
+        label: 'Ceiling',
+        widthFt: suggestedCeiling.widthFt,
+        heightFt: suggestedCeiling.lengthFt,
+        kind: 'add',
+        surface: 'ceiling',
+        source: 'manual',
+      });
+      toast.success(
+        `Added Ceiling (${formatFeetInches(suggestedCeiling.widthFt)} × ${formatFeetInches(suggestedCeiling.lengthFt)})`,
+      );
+    } else {
+      setManualSurface('ceiling');
+      setManualKind('add');
+      setManualLabel('Ceiling');
+      toast.message('Enter Ceiling Width × Length below, or say "Ceiling 10 by 8"');
+    }
+  };
+
+  const handleQuickPresetOpening = (
+    label: string,
+    widthFt: number,
+    heightFt: number,
+    surface: 'door' | 'window',
+    kind: 'add' | 'deduct',
+  ) => {
+    appendRowToActiveArea({
+      label,
+      widthFt,
+      heightFt,
+      kind,
+      surface,
+      source: 'manual',
+    });
+  };
+
+  const handleCornerPhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = '';
+    if (files.length === 0) return;
+    const remaining = Math.max(0, 4 - cornerPhotos.length);
+    if (remaining === 0) {
+      toast.message('Up to 4 corner photos supported — remove one to add another.');
+      return;
+    }
+    try {
+      const urls = await Promise.all(files.slice(0, remaining).map((f) => fileToCompactDataUrl(f)));
+      setCornerPhotos((prev) => [...prev, ...urls].slice(0, 4));
+      toast.success(`Added ${urls.length} corner photo${urls.length === 1 ? '' : 's'}`);
+    } catch {
+      toast.error('Could not load selected photo');
+    }
+  };
+
+  const handleScanCornerPhotos = async () => {
+    if (cornerPhotos.length === 0) {
+      toast.error('Snap or upload at least 1 corner photo first');
+      return;
+    }
+    setScanningPhotos(true);
+    try {
+      const result = await scanCornerPhotosForFeatures(cornerPhotos);
+      setPhotoScan(result);
+      if (activeArea && activeArea.name === 'Main Area' && result.roomType) {
+        setAreas((prev) =>
+          prev.map((a) => (a.id === activeArea.id ? { ...a, name: result.roomType } : a)),
+        );
+      }
+      toast.success(`Detected ${result.roomType}: ${result.detectedOpenings.length} features spotted`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Photo feature scan failed');
+    } finally {
+      setScanningPhotos(false);
+    }
+  };
+
+  const handleDownloadSketchPng = async () => {
+    if (!activeArea) return;
+    setExportingSketch(true);
+    try {
+      const blob = await renderSketchCardPng({
+        area: activeArea,
+        projectName,
+        cornerPhotoUrls: cornerPhotos,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `organic-finishes-sketch-${(activeArea.name || 'room').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success('Downloaded 2D Architectural Sketch PNG');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not export sketch PNG');
+    } finally {
+      setExportingSketch(false);
+    }
+  };
+
+  const handleSaveSketchToProject = async () => {
+    if (!activeArea || !onSaveSketchToProject) return;
+    setExportingSketch(true);
+    try {
+      const blob = await renderSketchCardPng({
+        area: activeArea,
+        projectName,
+        cornerPhotoUrls: cornerPhotos,
+      });
+      const file = new File(
+        [blob],
+        `site-walk-sketch-${Date.now()}.png`,
+        { type: 'image/png' },
+      );
+      const caption = `2D Site-Walk Sketch — ${activeArea.name} (${activeAreaTotals.roundedNetSf} SF Net)`;
+      await onSaveSketchToProject(file, caption);
+      toast.success('2D Sketch Card saved to Project Photos!');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save sketch to project');
+    } finally {
+      setExportingSketch(false);
+    }
   };
 
   const addNewArea = () => {
@@ -431,19 +625,48 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
           <DialogTitle className="flex items-center justify-between gap-2 font-serif pr-6">
             <span className="flex items-center gap-2">
               <Ruler size={17} className="text-primary" />
-              Voice Laser Takeoff
+              Voice Laser Takeoff &amp; 2D Sketch
             </span>
             <span className="text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 rounded border border-border bg-accent text-muted-foreground">
               AMES 60M · BLE Ready
             </span>
           </DialogTitle>
           <DialogDescription>
-            Shoot with your laser and read dimensions aloud (e.g. &ldquo;North wall 14 feet 6 inches by 9 feet&rdquo; or &ldquo;Minus window 4 by 5&rdquo;).
+            Snap corner photos, lock ceiling height, and walk the room reading laser dimensions aloud.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3.5">
-          {/* Giant Jobsite Totals Banner */}
+          {/* 2-Tab Switcher: Measure vs 2D Sketch & Photos */}
+          <div className="grid grid-cols-2 gap-1.5 bg-accent/60 p-1 rounded-xl border border-border">
+            <button
+              type="button"
+              onClick={() => setActiveTab('measure')}
+              className={`min-h-[38px] py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 transition-all ${
+                activeTab === 'measure'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Mic size={12} /> 1. Voice Measure ({grandTotals.roundedNetSf} SF)
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('sketch')}
+              className={`min-h-[38px] py-1.5 px-3 rounded-lg text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 transition-all ${
+                activeTab === 'sketch'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <LayoutGrid size={12} /> 2. 2D Sketch &amp; Photos
+              {cornerPhotos.length > 0 && (
+                <span className="font-mono text-[9px] opacity-85">({cornerPhotos.length})</span>
+              )}
+            </button>
+          </div>
+
+          {/* Giant Jobsite Totals Banner + Voice Mic */}
           <div className="bg-accent/70 border border-primary/30 rounded-2xl p-3.5 flex items-center justify-between gap-3 flex-wrap">
             <div>
               <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">
@@ -477,7 +700,7 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
                 title="Toggle spoken read-back confirmation"
               >
                 {readBackOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
-                {readBackOn ? 'Read-Back On' : 'Muted'}
+                {readBackOn ? 'Read-Back' : 'Muted'}
               </button>
               <button
                 type="button"
@@ -557,8 +780,7 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
             </button>
           </div>
 
-          {/* Active Area Name + Ceiling Height Lock */}
-          {activeArea && (
+          {activeTab === 'measure' && activeArea && (
             <div className="bg-card border border-border rounded-xl p-3 space-y-2.5">
               <div className="flex items-center gap-2 flex-wrap">
                 <input
@@ -608,15 +830,65 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
                 )}
               </div>
 
+              {/* 1-Tap Ceiling, Window & Door Quick Chips */}
+              <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border/60">
+                <span className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground mr-0.5">
+                  Quick Add/Sub:
+                </span>
+                <button
+                  type="button"
+                  onClick={handleQuickAddCeiling}
+                  className="px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold transition-colors"
+                >
+                  + Ceiling{suggestedCeiling ? ` (${formatFeetInches(suggestedCeiling.widthFt)}×${formatFeetInches(suggestedCeiling.lengthFt)})` : ''}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPresetOpening('Bath Door', 2.5, 6.667, 'door', 'deduct')}
+                  className="px-2.5 py-1 rounded-lg border border-destructive/35 bg-destructive/10 hover:bg-destructive/20 text-destructive text-[10px] font-bold transition-colors"
+                >
+                  − Door 2&apos;6&quot;×6&apos;8&quot;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPresetOpening('Std Door', 3, 6.667, 'door', 'deduct')}
+                  className="px-2.5 py-1 rounded-lg border border-destructive/35 bg-destructive/10 hover:bg-destructive/20 text-destructive text-[10px] font-bold transition-colors"
+                >
+                  − Door 3&apos;×6&apos;8&quot;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPresetOpening('Window', 3, 4, 'window', 'deduct')}
+                  className="px-2.5 py-1 rounded-lg border border-destructive/35 bg-destructive/10 hover:bg-destructive/20 text-destructive text-[10px] font-bold transition-colors"
+                >
+                  − Window 3&apos;×4&apos;
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPresetOpening('Window Reveal', 3, 4, 'window', 'add')}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-accent hover:border-primary/40 text-foreground text-[10px] font-bold transition-colors"
+                >
+                  + Window
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleQuickPresetOpening('Door', 3, 6.667, 'door', 'add')}
+                  className="px-2.5 py-1 rounded-lg border border-border bg-accent hover:border-primary/40 text-foreground text-[10px] font-bold transition-colors"
+                >
+                  + Door
+                </button>
+              </div>
+
               {/* Measurements List */}
               {activeArea.rows.length === 0 ? (
                 <div className="text-center py-4 text-[11px] text-muted-foreground border border-dashed border-border rounded-lg">
-                  No walls measured in <strong>{activeArea.name}</strong> yet. Tap <strong>Tap to Speak</strong> or enter manually below.
+                  No surfaces measured in <strong>{activeArea.name}</strong> yet. Tap <strong>Tap to Speak</strong> or use the quick buttons above.
                 </div>
               ) : (
                 <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
                   {activeArea.rows.map((r) => {
                     const sf = rowSqFt(r);
+                    const surf = r.surface ?? inferSurfaceType(r.label, r.kind);
                     return (
                       <div
                         key={r.id}
@@ -630,12 +902,17 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
                               ? 'bg-destructive/15 text-destructive border-destructive/30'
                               : 'bg-primary/15 text-primary border-primary/30'
                           }`}
-                          title="Tap to toggle Add / Deduct"
+                          title="Tap to flip between Subtract (−) and Add (+)"
                         >
-                          {r.kind === 'deduct' ? '− Deduct' : '+ Add'}
+                          {r.kind === 'deduct' ? '− Sub' : '+ Add'}
                         </button>
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-foreground truncate">{r.label}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="font-semibold text-foreground truncate">{r.label}</p>
+                            <span className="text-[8px] uppercase font-mono px-1.5 py-0.5 rounded bg-card border border-border text-muted-foreground">
+                              {surf}
+                            </span>
+                          </div>
                           <p className="text-[10px] font-mono text-muted-foreground">
                             {formatFeetInches(r.widthFt)} × {formatFeetInches(r.heightFt)}
                           </p>
@@ -665,45 +942,191 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
               {/* Quick Manual Fallback Row */}
               <form onSubmit={handleManualAdd} className="grid grid-cols-12 gap-1.5 pt-2 border-t border-border/60">
                 <select
-                  aria-label="Add or Deduct"
+                  aria-label="Add or Subtract"
                   value={manualKind}
                   onChange={(e) => setManualKind(e.target.value as 'add' | 'deduct')}
-                  className="col-span-3 sm:col-span-2 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none"
+                  className="col-span-4 sm:col-span-2 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none"
                 >
                   <option value="add">+ Add</option>
-                  <option value="deduct">− Ded</option>
+                  <option value="deduct">− Sub</option>
+                </select>
+                <select
+                  aria-label="Surface type"
+                  value={manualSurface}
+                  onChange={(e) => setManualSurface(e.target.value as MeasurementSurface)}
+                  className="col-span-4 sm:col-span-2 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none"
+                >
+                  <option value="wall">Wall</option>
+                  <option value="ceiling">Ceiling</option>
+                  <option value="door">Door</option>
+                  <option value="window">Window</option>
+                  <option value="opening">Opening</option>
                 </select>
                 <input
                   type="text"
-                  placeholder="Label (Wall / Window)"
+                  placeholder="Label"
                   aria-label="Surface label"
                   value={manualLabel}
                   onChange={(e) => setManualLabel(e.target.value)}
-                  className="col-span-9 sm:col-span-4 bg-accent border border-border rounded-lg px-2.5 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
+                  className="col-span-4 sm:col-span-3 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                 />
                 <input
                   type="text"
-                  placeholder="Width (14'6&quot;)"
+                  placeholder="Width (9'4&quot;)"
                   aria-label="Width"
                   value={manualWidth}
                   onChange={(e) => setManualWidth(e.target.value)}
-                  className="col-span-5 sm:col-span-2 bg-accent border border-border rounded-lg px-2.5 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
+                  className="col-span-5 sm:col-span-2 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                 />
                 <input
                   type="text"
-                  placeholder={activeArea.lockedHeightFt ? `${formatFeetInches(activeArea.lockedHeightFt)} lock` : 'Height (9\')'}
-                  aria-label="Height"
+                  placeholder={
+                    manualSurface === 'ceiling'
+                      ? 'Length'
+                      : activeArea.lockedHeightFt && manualSurface === 'wall'
+                        ? `${formatFeetInches(activeArea.lockedHeightFt)}`
+                        : 'Height'
+                  }
+                  aria-label="Height or Length"
                   value={manualHeight}
                   onChange={(e) => setManualHeight(e.target.value)}
-                  className="col-span-5 sm:col-span-2 bg-accent border border-border rounded-lg px-2.5 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
+                  className="col-span-5 sm:col-span-2 bg-accent border border-border rounded-lg px-2 py-2 text-base sm:text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button
                   type="submit"
-                  className="col-span-2 bg-primary/15 border border-primary/40 hover:bg-primary/25 text-primary rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center"
+                  className="col-span-2 sm:col-span-1 bg-primary/15 border border-primary/40 hover:bg-primary/25 text-primary rounded-lg font-bold text-[10px] uppercase tracking-wider flex items-center justify-center"
                 >
                   <Plus size={14} />
                 </button>
               </form>
+            </div>
+          )}
+
+          {activeTab === 'sketch' && activeArea && (
+            <div className="space-y-3">
+              {/* Corner Photos Strip + Optional AI Feature Scan */}
+              <div className="bg-card border border-border rounded-xl p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-foreground">
+                    Corner Reference Photos ({cornerPhotos.length}/4)
+                  </p>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <button
+                      type="button"
+                      onClick={() => cameraInputRef.current?.click()}
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-accent hover:border-primary/40 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1"
+                    >
+                      <Camera size={12} className="text-primary" /> Snap Corner
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => galleryInputRef.current?.click()}
+                      className="px-2.5 py-1.5 rounded-lg border border-border bg-accent hover:border-primary/40 text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1"
+                    >
+                      <Upload size={12} /> Upload
+                    </button>
+                    {cornerPhotos.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleScanCornerPhotos}
+                        disabled={scanningPhotos}
+                        className="px-2.5 py-1.5 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-wider inline-flex items-center gap-1 disabled:opacity-50"
+                      >
+                        {scanningPhotos ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                        {scanningPhotos ? 'Scanning…' : 'AI Detect Features'}
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={cameraInputRef}
+                    type="file"
+                    accept="image/*"
+                    capture="environment"
+                    className="hidden"
+                    onChange={handleCornerPhotoSelect}
+                  />
+                  <input
+                    ref={galleryInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={handleCornerPhotoSelect}
+                  />
+                </div>
+
+                {cornerPhotos.length > 0 && (
+                  <div className="grid grid-cols-4 gap-2">
+                    {cornerPhotos.map((src, idx) => (
+                      <div key={idx} className="relative rounded-lg overflow-hidden border border-border aspect-[4/3]">
+                        <img src={src} alt={`Corner ${idx + 1}`} className="w-full h-full object-cover" />
+                        <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-background/80 text-[8px] font-mono font-bold">
+                          C{idx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Remove corner photo ${idx + 1}`}
+                          onClick={() => setCornerPhotos((prev) => prev.filter((_, i) => i !== idx))}
+                          className="absolute top-1 right-1 p-0.5 rounded-full bg-background/80 text-foreground hover:text-destructive"
+                        >
+                          <X size={11} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {photoScan && (
+                  <div className="p-2.5 rounded-lg bg-primary/10 border border-primary/25 text-[11px] space-y-1">
+                    <p className="font-bold text-foreground">
+                      AI Feature Scan — {photoScan.roomType}
+                    </p>
+                    {photoScan.suggestedWalls.length > 0 && (
+                      <p className="text-muted-foreground">
+                        <strong>Walls:</strong> {photoScan.suggestedWalls.join(' · ')}
+                      </p>
+                    )}
+                    {photoScan.detectedOpenings.length > 0 && (
+                      <p className="text-muted-foreground">
+                        <strong>Openings to Deduct/Note:</strong> {photoScan.detectedOpenings.join(', ')}
+                      </p>
+                    )}
+                    <p className="text-muted-foreground">
+                      <strong>Substrate:</strong> {photoScan.substrateNotes} · <strong>Ceiling:</strong> {photoScan.ceilingNote}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Live 2D Architectural SVG Preview */}
+              <div className="bg-card border border-border rounded-xl p-2 overflow-hidden">
+                <div
+                  className="w-full rounded-lg overflow-hidden [&_svg]:w-full [&_svg]:h-auto [&_svg]:block"
+                  dangerouslySetInnerHTML={{ __html: liveSketchSvg }}
+                />
+                <div className="flex flex-wrap gap-2 mt-2.5 px-1 pb-1">
+                  <button
+                    type="button"
+                    onClick={handleDownloadSketchPng}
+                    disabled={exportingSketch}
+                    className="flex-1 min-h-[40px] px-3 py-2 rounded-lg border border-border bg-accent hover:border-primary/40 text-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {exportingSketch ? <Loader2 size={12} className="animate-spin" /> : <Download size={12} />}
+                    Download Sketch PNG
+                  </button>
+                  {onSaveSketchToProject && (
+                    <button
+                      type="button"
+                      onClick={handleSaveSketchToProject}
+                      disabled={exportingSketch}
+                      className="flex-1 min-h-[40px] px-3 py-2 rounded-lg border border-primary/40 bg-primary/15 hover:bg-primary/25 text-primary text-[10px] font-bold uppercase tracking-widest inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      {exportingSketch ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                      Save Sketch to Project Photos
+                    </button>
+                  )}
+                </div>
+              </div>
             </div>
           )}
 
@@ -737,7 +1160,7 @@ export const LaserTakeoffModal: React.FC<LaserTakeoffModalProps> = ({
 
           {/* Voice Cheat Sheet */}
           <p className="text-[10px] text-muted-foreground leading-relaxed">
-            <strong>Voice tips:</strong> Say &ldquo;<em>Lock height 9 feet</em>&rdquo; to shoot widths only, &ldquo;<em>Minus door 3 by 7</em>&rdquo; to deduct openings, &ldquo;<em>New area Master Shower</em>&rdquo; to split rooms, or &ldquo;<em>Undo</em>&rdquo; to drop the last line.
+            <strong>Voice tips:</strong> Say &ldquo;<em>Lock height 8 feet</em>&rdquo; to shoot widths only, &ldquo;<em>Ceiling 9 feet 4 inches by 6 feet 2 inches</em>&rdquo; to add the ceiling, &ldquo;<em>Minus door 2 feet 6 inches by 6 feet 8 inches</em>&rdquo; or &ldquo;<em>Minus window 3 by 4</em>&rdquo; to deduct openings, or tap any row&apos;s <strong>+ Add / − Sub</strong> pill to flip it.
           </p>
 
           {/* Action Footer */}

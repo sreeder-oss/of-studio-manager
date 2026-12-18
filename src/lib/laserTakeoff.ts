@@ -1,4 +1,5 @@
 export type MeasurementSource = 'voice' | 'manual' | 'bosch_ble';
+export type MeasurementSurface = 'wall' | 'ceiling' | 'door' | 'window' | 'opening';
 
 export interface MeasurementRow {
   id: string;
@@ -6,8 +7,21 @@ export interface MeasurementRow {
   widthFt: number;
   heightFt: number;
   kind: 'add' | 'deduct';
+  surface?: MeasurementSurface;
   source: MeasurementSource;
   rawText?: string;
+}
+
+/** Infer architectural surface type from label text. */
+export function inferSurfaceType(label: string, kind: 'add' | 'deduct'): MeasurementSurface {
+  const s = label.toLowerCase();
+  if (/\bceiling\b/.test(s)) return 'ceiling';
+  if (/\bdoor\b|\bentry\b|\bcloset\b/.test(s)) return 'door';
+  if (/\bwindow\b|\bskylight\b|\btransom\b/.test(s)) return 'window';
+  if (kind === 'deduct' || /\bopening\b|\bniche\b|\bvanity\b|\bmirror\b|\bshower\s*curb\b/.test(s)) {
+    return 'opening';
+  }
+  return 'wall';
 }
 
 export interface TakeoffArea {
@@ -267,13 +281,15 @@ export function parseVoiceUtterance(
     if (widthFt && heightFt && widthFt > 0 && heightFt > 0) {
       const rawLabel = labelPart || rightTrailingLabel || (isDeduct ? 'Opening Deduction' : 'Wall / Surface');
       const label = titleCase(rawLabel.replace(/^(?:a|an|the)\s+/i, ''));
+      const kind: 'add' | 'deduct' = isDeduct ? 'deduct' : 'add';
       return {
         type: 'measurement',
         row: {
           label,
           widthFt,
           heightFt,
-          kind: isDeduct ? 'deduct' : 'add',
+          kind,
+          surface: inferSurfaceType(label, kind),
           source: 'voice',
           rawText: cleaned,
         },
@@ -292,13 +308,15 @@ export function parseVoiceUtterance(
         const label = titleCase(
           (labelPart || (isDeduct ? 'Opening Deduction' : 'Wall')).replace(/^(?:a|an|the)\s+/i, ''),
         );
+        const kind: 'add' | 'deduct' = isDeduct ? 'deduct' : 'add';
         return {
           type: 'measurement',
           row: {
             label,
             widthFt,
             heightFt: lockedHeightFt,
-            kind: isDeduct ? 'deduct' : 'add',
+            kind,
+            surface: inferSurfaceType(label, kind),
             source: 'voice',
             rawText: cleaned,
           },
