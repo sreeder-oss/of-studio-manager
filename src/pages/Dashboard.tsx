@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   ChevronRight,
   FileText,
   FolderKanban,
+  Ruler,
 } from 'lucide-react';
 import {
   ContactsIcon,
@@ -22,6 +23,8 @@ import {
   TaxSummaryIcon,
   VisualizerIcon,
 } from '@/components/icons/StudioIcons';
+import { LaserTakeoffModal } from '@/components/LaserTakeoffModal';
+import { savePendingTakeoffHandoff } from '@/lib/laserTakeoff';
 import { useQuery } from '@tanstack/react-query';
 import { useInvoices, type DbInvoice } from '@/hooks/useInvoices';
 import { useEstimates } from '@/hooks/useEstimates';
@@ -38,6 +41,7 @@ const fmtShort = (n: number) => `$${Math.round(Number(n || 0)).toLocaleString()}
 const Dashboard: React.FC = () => {
   const navigate = useNavigate();
   const { user, isReady } = useAuthReady();
+  const [takeoffOpen, setTakeoffOpen] = useState(false);
 
   const { data: invoices = [], isLoading: loadingInvoices } = useInvoices();
   const { data: estimates = [], isLoading: loadingEstimates } = useEstimates();
@@ -195,6 +199,12 @@ const Dashboard: React.FC = () => {
             <Plus size={14} /> New Estimate
           </button>
           <button
+            onClick={() => setTakeoffOpen(true)}
+            className="inline-flex items-center gap-1.5 bg-accent border border-primary/40 hover:bg-primary/15 text-primary px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
+          >
+            <Ruler size={14} /> Laser Takeoff
+          </button>
+          <button
             onClick={() => navigate('/visualizer')}
             className="inline-flex items-center gap-1.5 bg-accent border border-border hover:border-primary/45 text-foreground px-3.5 py-2 min-h-[40px] rounded-xl text-[11px] font-bold uppercase tracking-widest transition-colors"
           >
@@ -214,6 +224,16 @@ const Dashboard: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <LaserTakeoffModal
+        open={takeoffOpen}
+        onOpenChange={setTakeoffOpen}
+        onPushToEstimate={(handoff) => {
+          savePendingTakeoffHandoff(handoff);
+          navigate('/estimates/new?takeoff=1');
+        }}
+        onOpenVisualizer={() => navigate('/visualizer')}
+      />
 
       {/* Tier 2: Financial Pulse KPI Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

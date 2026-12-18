@@ -1,8 +1,10 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, Search, Trash2, Shield, UserPlus, Clock, Palette } from 'lucide-react';
+import { ChevronLeft, Search, Trash2, Shield, UserPlus, Clock, Palette, Ruler } from 'lucide-react';
 import { QuickContactDialog, QuickProjectDialog } from '@/components/QuickCreateDialogs';
+import { LaserTakeoffModal } from '@/components/LaserTakeoffModal';
+import { consumePendingTakeoffHandoff, type PendingTakeoffHandoff } from '@/lib/laserTakeoff';
 
 const NEW_PROJECT = '__new_project__';
 import { useContacts, useSaveContact } from '@/hooks/useContacts';
@@ -79,6 +81,40 @@ const EstimateCreate: React.FC = () => {
   const { data: systems = [] } = useSystems();
   const { data: services = [] } = useServices();
   const [areas, setAreas] = useState<Area[]>([emptyArea()]);
+  const [takeoffOpen, setTakeoffOpen] = useState(false);
+
+  const applyTakeoffHandoff = (handoff: PendingTakeoffHandoff) => {
+    const incoming: Area[] = handoff.areas.map((a) => ({
+      ...emptyArea(),
+      name: a.name,
+      qty: a.netSf,
+      materials_sf: a.netSf,
+      note: a.note,
+    }));
+    if (incoming.length === 0) return;
+    setAreas((prev) => {
+      const hasOnlyBlank =
+        prev.length === 1 && !prev[0].name.trim() && !prev[0].service_id && Number(prev[0].qty) === 0;
+      return hasOnlyBlank ? incoming : [...prev, ...incoming];
+    });
+    toast.success(`Imported ${incoming.length} laser takeoff area${incoming.length === 1 ? '' : 's'} (${handoff.totalNetSf} SF total)`);
+  };
+
+  useEffect(() => {
+    if (isEdit) return;
+    if (searchParams.get('takeoff') !== '1') return;
+    const handoff = consumePendingTakeoffHandoff();
+    if (!handoff) return;
+    if (handoff.projectId && !selectedProjectId) {
+      setSelectedProjectId(handoff.projectId);
+      const matchedProject = projects.find((p) => p.id === handoff.projectId);
+      if (matchedProject?.contact_id) {
+        setSelectedContactId(matchedProject.contact_id);
+        setStep('create');
+      }
+    }
+    applyTakeoffHandoff(handoff);
+  }, [isEdit, searchParams]); // eslint-disable-line react-hooks/exhaustive-deps
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [projectDialogOpen, setProjectDialogOpen] = useState(false);
   const [otherLines, setOtherLines] = useState<OtherLine[]>([]);
@@ -474,7 +510,25 @@ const EstimateCreate: React.FC = () => {
       </div>
 
       <div className="space-y-3">
-        <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Areas</p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">Areas</p>
+          <button
+            type="button"
+            onClick={() => setTakeoffOpen(true)}
+            className="px-2.5 py-1 rounded-lg border border-primary/40 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
+          >
+            <Ruler size={12} /> Voice Laser Takeoff
+          </button>
+        </div>
+
+        <LaserTakeoffModal
+          open={takeoffOpen}
+          onOpenChange={setTakeoffOpen}
+          projectId={selectedProjectId || undefined}
+          projectName={projects.find((p) => p.id === selectedProjectId)?.name}
+          onPushToEstimate={applyTakeoffHandoff}
+          pushButtonLabel="Add Areas to Estimate"
+        />
         {areas.map(a => {
           const svc = services.find(s => s.id === a.service_id);
           const unitWord = svc?.pricing_unit === 'day' ? 'days' : 'SF';

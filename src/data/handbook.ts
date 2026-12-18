@@ -56,8 +56,8 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.13';
-export const HANDBOOK_LAST_UPDATED = 'December 17, 2026';
+export const HANDBOOK_VERSION = 'v1.14';
+export const HANDBOOK_LAST_UPDATED = 'December 18, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
@@ -227,6 +227,7 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         body:
           'Every Project header now includes 1-tap actions for Google Calendar scheduling and Scriptivox site-walk voice memo / call transcript structuring.',
         bullets: [
+          'Voice Laser Takeoff (AMES 60M / BLE-Ready): tap Laser Takeoff from Dashboard, Project Detail, or Estimate Create to read laser dimensions aloud ("North wall 14 feet 6 inches by 9 feet", "Minus window 4 by 5", "Lock height 9 feet", "New area Master Shower"). Spoken read-back confirms each measurement hands-free, calculates Gross − Deductions = Net SF (rounded to whole SF for Estimates), previews material containers with 12% waste, and saves directly to Project Notes or pushes pre-filled Areas into Estimate Create.',
           'Schedule to Calendar: create a 1-hour Site Walk, a Multi-Day Plaster/Cure Job Block (2–3d, 3–5d, or 7–10d waterproof presets), or a Proposal Follow-Up and open it directly in Google Calendar or download an .ics invite.',
           'Voice / Scriptivox Notes: dictate site-walk notes hands-free or paste/upload a Scriptivox transcript (.txt, .srt, .vtt) to extract finish systems, imperial sq ft, substrates, and canonical studio guardrails (>1,200 sq ft crew ceiling, no-lacquer/oil exclusion, 50% deposit sample board policy).',
           'Append structured notes right to the Project record or tap Draft Estimate from Scope to hand off the extracted scope straight to /estimates/new.',
@@ -545,6 +546,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-18',
+    version: 'v1.14',
+    summary:
+      'Voice-First Laser Takeoff (AMES 60M → Bosch BLE Ready): added hands-free spoken imperial measurement parser (feet/inches, decimal feet, inches-only, deductions, ceiling height lock, multi-room areas, spoken read-back ON by default, >1,200 SF solo guardrail, live material container preview) with 1-tap launch from Dashboard, Project Detail (Save to Project Notes + Push to Estimate), and in-place inside Estimate Create (whole-number rounded Net SF + dimension audit notes).',
+    chaptersUpdated: ['03', '06'],
+  },
   {
     date: '2026-12-17',
     version: 'v1.13',

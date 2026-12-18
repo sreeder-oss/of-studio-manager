@@ -1,7 +1,7 @@
 import { parseLocalDate, todayLocal, daysFromTodayLocal } from '@/lib/utils';
 import React, { useState, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ChevronLeft, MapPin, Calendar, DollarSign, TrendingUp, FileText, Receipt, FileBox, Camera, Plus, Trash2, Upload, X, Wand2, Mic } from 'lucide-react';
+import { ChevronLeft, MapPin, Calendar, DollarSign, TrendingUp, FileText, Receipt, FileBox, Camera, Plus, Trash2, Upload, X, Wand2, Mic, Ruler } from 'lucide-react';
 import { useProjects, useSaveProject } from '@/hooks/useProjects';
 import { useContacts } from '@/hooks/useContacts';
 import { useEstimates } from '@/hooks/useEstimates';
@@ -16,6 +16,9 @@ import { SignedImage, SignedLink } from '@/components/SignedAsset';
 import { ChangeOrdersTab } from '@/components/project/ChangeOrdersTab';
 import { VoiceMemoTranscriptModal } from '@/components/project/VoiceMemoTranscriptModal';
 import { ScheduleCalendarModal } from '@/components/ScheduleCalendarModal';
+import { LaserTakeoffModal } from '@/components/LaserTakeoffModal';
+import { savePendingTakeoffHandoff } from '@/lib/laserTakeoff';
+import { appendTranscriptNotesToProject } from '@/lib/scriptivox';
 import { useChangeOrders, approvedChangesTotal } from '@/hooks/useChangeOrders';
 
 type Tab = 'overview' | 'changes' | 'estimates' | 'receipts' | 'documents' | 'photos';
@@ -47,6 +50,7 @@ const ProjectDetail: React.FC = () => {
   const [activeTab, setActiveTab] = useState<Tab>('overview');
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [transcriptOpen, setTranscriptOpen] = useState(false);
+  const [takeoffOpen, setTakeoffOpen] = useState(false);
   const { data: changeOrders = [] } = useChangeOrders(id);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -150,6 +154,13 @@ const ProjectDetail: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap mt-3 pt-3 border-t border-border/60">
           <button
             type="button"
+            onClick={() => setTakeoffOpen(true)}
+            className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5 shadow-glow"
+          >
+            <Ruler size={12} /> Laser Takeoff
+          </button>
+          <button
+            type="button"
             onClick={() => setCalendarOpen(true)}
             className="px-3 py-1.5 rounded-lg border border-primary/35 bg-primary/10 hover:bg-primary/20 text-primary text-[10px] font-bold uppercase tracking-widest inline-flex items-center gap-1.5"
           >
@@ -164,6 +175,33 @@ const ProjectDetail: React.FC = () => {
           </button>
         </div>
       </div>
+
+      <LaserTakeoffModal
+        open={takeoffOpen}
+        onOpenChange={setTakeoffOpen}
+        projectId={project.id}
+        projectName={project.name}
+        savingToProject={saveProject.isPending}
+        onSaveToProject={async (formattedNotesBlock) => {
+          await saveProject.mutateAsync({
+            id: project.id,
+            name: project.name,
+            contact_id: project.contact_id,
+            status: project.status,
+            address: project.address,
+            start_date: project.start_date,
+            end_date: project.end_date,
+            contract_value: project.contract_value,
+            notes: appendTranscriptNotesToProject(project.notes, formattedNotesBlock),
+          });
+          toast.success('Laser takeoff saved to project notes');
+        }}
+        onPushToEstimate={(handoff) => {
+          savePendingTakeoffHandoff(handoff);
+          navigate(`/estimates/new?projectId=${project.id}&takeoff=1`);
+        }}
+        onOpenVisualizer={() => navigate(`/visualizer?projectId=${project.id}`)}
+      />
 
       <ScheduleCalendarModal
         open={calendarOpen}
