@@ -3,10 +3,12 @@ import {
   Check,
   Clapperboard,
   Copy,
+  ExternalLink,
   Film,
   Image as ImageIcon,
   Layers,
   PlaySquare,
+  Share2,
   Sparkles,
   Trash2,
 } from 'lucide-react';
@@ -70,6 +72,8 @@ export const SocialStudio: React.FC<SocialStudioProps> = ({
   const [fallbackNotice, setFallbackNotice] = useState(false);
   const [activeDraft, setActiveDraft] = useState<SocialDraft | null>(savedDrafts[0] || null);
   const [copiedKey, setCopiedKey] = useState('');
+  const [igBusy, setIgBusy] = useState(false);
+  const [igNotice, setIgNotice] = useState('');
 
   const selectedMedia = mediaItems.filter((m) => selectedMediaIds.includes(m.id));
 
@@ -80,6 +84,103 @@ export const SocialStudio: React.FC<SocialStudioProps> = ({
       setTimeout(() => setCopiedKey(''), 1800);
     } catch {
       // Clipboard fallback ignored
+    }
+  };
+
+  const resolveDraftPhotoFile = async (draft: SocialDraft): Promise<File | null> => {
+    const mediaList = draft.mediaIds
+      .map((id) => mediaItems.find((m) => m.id === id))
+      .filter((m): m is DriveMediaItem => Boolean(m && !m.isVideo));
+    const target = mediaList[0] || selectedMedia.find((m) => !m.isVideo);
+    if (!target) return null;
+
+    let dataUrl: string | null = target.localDataUrl || null;
+    if (!dataUrl && target.thumbnailUrl && target.thumbnailUrl.startsWith('/')) {
+      const resolved = `${import.meta.env.BASE_URL}${target.thumbnailUrl.slice(1)}`;
+      dataUrl = await fetchLocalThumbAsDataUrl(resolved);
+    }
+    if (!dataUrl && (settings.driveConnected || settings.googleApiKey?.trim())) {
+      dataUrl = await fetchDriveImageAsDataUrl(target.id, {
+        accessToken: settings.driveAccessToken || undefined,
+        apiKey: settings.googleApiKey?.trim() || undefined,
+      });
+    }
+    if (!dataUrl) return null;
+
+    const resp = await fetch(dataUrl);
+    const blob = await resp.blob();
+    const ext = blob.type.includes('png') ? 'png' : 'jpg';
+    const slug = (target.name || 'organic-finishes-post')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48);
+    return new File([blob], `${slug || 'organic-finishes-post'}.${ext}`, {
+      type: blob.type || 'image/jpeg',
+    });
+  };
+
+  const handlePostToInstagram = async () => {
+    if (!activeDraft) return;
+    setIgBusy(true);
+    setIgNotice('');
+
+    const fullCaption = [
+      activeDraft.caption || '',
+      (activeDraft.hashtags || []).join(' '),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    if (fullCaption) {
+      await copyText('caption', fullCaption);
+    }
+
+    try {
+      const photoFile = await resolveDraftPhotoFile(activeDraft);
+
+      // Mobile / PWA: open native Share Sheet with photo attached + caption in clipboard
+      if (
+        photoFile &&
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [photoFile] })
+      ) {
+        try {
+          await navigator.share({
+            files: [photoFile],
+            title: 'Organic Finishes LLC',
+            text: fullCaption,
+          });
+          setIgNotice('Shared! Pick Instagram and paste your copied caption.');
+          return;
+        } catch (err) {
+          if (err instanceof Error && err.name === 'AbortError') return;
+          // Fall through to desktop download + open IG
+        }
+      }
+
+      // Desktop / fallback: download photo + open Instagram in a new tab
+      if (photoFile) {
+        const url = URL.createObjectURL(photoFile);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = photoFile.name;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      }
+
+      window.open('https://www.instagram.com/', '_blank', 'noopener,noreferrer');
+      setIgNotice(
+        photoFile
+          ? 'Caption copied & photo downloaded — drop the photo into Instagram and press Ctrl+V (or Paste).'
+          : 'Caption copied & Instagram opened — paste your caption when creating your post.',
+      );
+    } finally {
+      setIgBusy(false);
     }
   };
 
@@ -506,20 +607,41 @@ export const SocialStudio: React.FC<SocialStudioProps> = ({
                     <span className="output-label">
                       {activeDraft.format === 'ig_post' ? 'Instagram Post Caption' : 'IG Reel Caption'}
                     </span>
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() =>
-                        void copyText(
-                          'caption',
-                          `${activeDraft.caption}\n\n${(activeDraft.hashtags || []).join(' ')}`
-                        )
-                      }
-                    >
-                      {copiedKey === 'caption' ? <Check size={14} /> : <Copy size={14} />}
-                      {copiedKey === 'caption' ? 'Copied' : 'Copy Caption + Tags'}
-                    </button>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() =>
+                          void copyText(
+                            'caption',
+                            `${activeDraft.caption}\n\n${(activeDraft.hashtags || []).join(' ')}`
+                          )
+                        }
+                      >
+                        {copiedKey === 'caption' ? <Check size={14} /> : <Copy size={14} />}
+                        {copiedKey === 'caption' ? 'Copied' : 'Copy Caption + Tags'}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        disabled={igBusy}
+                        onClick={() => void handlePostToInstagram()}
+                        title="Copies caption + tags, attaches/downloads the selected photo, and opens Instagram"
+                      >
+                        <Share2 size={14} />
+                        {igBusy ? 'Opening IG…' : 'Post to Instagram'}
+                        <ExternalLink size={12} />
+                      </button>
+                    </div>
                   </div>
+                  {igNotice && (
+                    <div
+                      className="notice-banner"
+                      style={{ marginBottom: 10, fontSize: 12.5 }}
+                    >
+                      {igNotice}
+                    </div>
+                  )}
                   <p className="output-pre">{activeDraft.caption}</p>
                   {activeDraft.hashtags && activeDraft.hashtags.length > 0 && (
                     <div

@@ -56,8 +56,8 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.16';
-export const HANDBOOK_LAST_UPDATED = 'December 18, 2026';
+export const HANDBOOK_VERSION = 'v1.20';
+export const HANDBOOK_LAST_UPDATED = 'December 19, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
@@ -549,6 +549,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-19',
+    version: 'v1.20',
+    summary:
+      'Growth Studio 1-Tap Post to Instagram: added Post to Instagram button in SocialStudio that copies Caption + Hashtags to clipboard and opens the native Share Sheet with the selected photo on mobile PWA (or downloads the photo and opens instagram.com on desktop) — zero IG password needed.',
+    chaptersUpdated: ['02'],
+  },
   {
     date: '2026-12-19',
     version: 'v1.19',
