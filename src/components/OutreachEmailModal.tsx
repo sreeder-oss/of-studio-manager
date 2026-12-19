@@ -100,13 +100,14 @@ function buildInstantDraft(
 ) {
   const topic = TOPICS.find((t) => t.id === topicId) || TOPICS[0];
   const greeting = contact.name ? `Hi ${contact.name.split(' ')[0]},` : 'Hello,';
-  const signoff = `\n\nBest,\nShawn Reeder — Organic Finishes LLC\n(405) 816-0750 | https://organicfinishesllc.org | Instagram: @organic.finishes (https://instagram.com/organic.finishes)`;
+  const closingLine = new Date().getDay() === 5 ? 'Have the best weekend.' : 'Have the best day.';
+  const signoff = `\n\n${closingLine}\n\nShawn Reeder\n405-816-0750\norganicfinishesllc.org | @organic.finishes on IG`;
 
   if (touch === 'touch2') {
     return {
       subject: `Re: ${topic.defaultSubject}`,
       body:
-        `${greeting}\n\nFollowing up briefly from earlier this week — I'd be glad to drop off or ship a physical microcement sample board for your material library so your team can feel the seamless waterproof finish firsthand.\n\nNo pressure at all — just let me know if a board would be useful for any upcoming bathroom or shower projects.${signoff}`,
+        `${greeting}\n\nI'd be glad to drop off or ship a microcement sample board so you can see the waterproof plaster finish in person. Feel free to give me a call at your convenience if a board would be useful for any upcoming bathroom or shower work.${signoff}`,
     };
   }
 
@@ -114,33 +115,33 @@ function buildInstantDraft(
     return {
       subject: `Re: ${topic.defaultSubject}`,
       body:
-        `${greeting}\n\nQuick check-in — do you have any upcoming bathroom walls or waterproof shower scopes where seamless, grout-free microcement might be a fit?${signoff}`,
+        `${greeting}\n\nDo you have any upcoming bathroom walls or waterproof shower scopes where seamless microcement might be a fit? Feel free to give me a call at your convenience and we can talk through the scope.${signoff}`,
     };
   }
 
   const guideSection = includeGuideLink
-    ? `\n\nReference guide (${topic.guideTitle}):\n${topic.guideUrl}`
+    ? `\n\nReference guide (${topic.guideTitle}): ${topic.guideUrl}`
     : '';
 
   let topicMessage = '';
   switch (topicId) {
     case 'microcement':
-      topicMessage = `I'm Shawn Reeder with Organic Finishes LLC — a solo architectural finish specialist focused on seamless microcement bathroom walls and waterproof showers.\n\nEvery wet-area install is hand-troweled with zero grout lines, full commercial waterproofing, and a clean Festool HEPA-extracted jobsite.\n\nRecent work & finish proof:\n• Instagram: @organic.finishes (https://instagram.com/organic.finishes)\n• Website: https://organicfinishesllc.org`;
+      topicMessage = `Hello, my name is Shawn Reeder and I am the owner of Organic Finishes LLC, a paint and plaster company here in Tulsa, OK. I specialize in seamless microcement bathroom walls and waterproof showers with zero grout lines and clean HEPA dust-controlled prep. You can see recent work at organicfinishesllc.org and @organic.finishes on IG.`;
       break;
     case 'commercial':
-      topicMessage = `I wanted to briefly introduce Organic Finishes LLC for your upcoming CSI Division 09 interior finish and seamless microcement scopes.\n\nTwo key reasons GCs partner with us:\n1. Clean Festool HEPA Dust Extraction for occupied or high-finish jobsites.\n2. Single-point owner accountability with off-hours flexibility when schedules require it.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
+      topicMessage = `Hello, my name is Shawn Reeder and I am the owner of Organic Finishes LLC, a paint and plaster company here in Tulsa, OK. I handle paint and plaster finishes, natural plaster, and waterproof microcement for commercial and residential jobs with clean HEPA dust extraction and off-hours flexibility. You can see recent work at organicfinishesllc.org and @organic.finishes on IG.`;
       break;
     case 'venetian':
-      topicMessage = `I'm Shawn Reeder with Organic Finishes LLC. Alongside seamless microcement bathrooms and waterproof showers, I hand-trowel authentic Venetian Marmorino, Tadelakt, and lime plasters with a clean HEPA jobsite.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
+      topicMessage = `Hello, my name is Shawn Reeder and I am the owner of Organic Finishes LLC, a paint and plaster company here in Tulsa, OK. Alongside waterproof plaster and microcement showers, I install natural plaster, Venetian plaster, limewash, and Tadelakt with clean HEPA prep. You can see recent work at organicfinishesllc.org and @organic.finishes on IG.`;
       break;
     case 'demofree':
-      topicMessage = `I wanted to share a clean alternative to full tile tear-outs for upcoming bathroom remodels. Seamless microcement bonds directly over sound existing tile or Level 4 drywall — delivering waterproof, zero-grout bathroom walls and showers with Festool HEPA dust control.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
+      topicMessage = `Hello, my name is Shawn Reeder and I am the owner of Organic Finishes LLC, a paint and plaster company here in Tulsa, OK. Seamless microcement bonds right over sound existing tile or drywall for waterproof, grout-free bathroom walls and showers without full tear-out demolition. You can see recent work at organicfinishesllc.org and @organic.finishes on IG.`;
       break;
   }
 
   return {
     subject: topic.defaultSubject,
-    body: `${greeting}\n\n${topicMessage}${guideSection}\n\nHappy to share a physical sample board or answer any substrate questions whenever a project comes up.${signoff}`,
+    body: `${greeting}\n\n${topicMessage}${guideSection}\n\nFeel free to give me a call at your convenience and we can talk through the scope or drop off sample boards.${signoff}`,
   };
 }
 

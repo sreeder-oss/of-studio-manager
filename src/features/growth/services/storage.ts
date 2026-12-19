@@ -3,7 +3,8 @@ import type { AppSettings, BlogDraft, SocialDraft, VoiceProfile } from '../types
 
 const KEYS = {
   settings: 'of_growth_settings_v1',
-  voice: 'of_growth_voice_v1',
+  voice: 'of_growth_voice_v2',
+  voiceLegacy: 'of_growth_voice_v1',
   usedMedia: 'of_growth_used_media_v1',
   socialDrafts: 'of_growth_social_drafts_v1',
   blogDrafts: 'of_growth_blog_drafts_v1',
@@ -50,7 +51,24 @@ export function saveSettings(settings: AppSettings): void {
 }
 
 export function loadVoiceProfile(): VoiceProfile {
-  return readJson(KEYS.voice, DEFAULT_VOICE_PROFILE);
+  try {
+    const rawV2 = localStorage.getItem(KEYS.voice);
+    if (rawV2) {
+      return { ...DEFAULT_VOICE_PROFILE, ...JSON.parse(rawV2) };
+    }
+    const rawV1 = localStorage.getItem(KEYS.voiceLegacy);
+    if (rawV1) {
+      const legacy = JSON.parse(rawV1) as Partial<VoiceProfile>;
+      const customSamples = (legacy.samples || []).filter((s) => !s.id.startsWith('seed-'));
+      return {
+        ...DEFAULT_VOICE_PROFILE,
+        samples: [...customSamples, ...DEFAULT_VOICE_PROFILE.samples],
+      };
+    }
+  } catch {
+    // fall through
+  }
+  return DEFAULT_VOICE_PROFILE;
 }
 
 export function saveVoiceProfile(profile: VoiceProfile): void {

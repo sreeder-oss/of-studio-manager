@@ -551,6 +551,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
   {
     date: '2026-12-19',
+    version: 'v1.19',
+    summary:
+      'Canonical Shawn Reeder Voice & Tone DNA: baked Shawn’s plainspoken Tulsa craftsperson voice block (2–5 short sentences, natural contractions, periods over exclamation points, "Have the best day/weekend." sign-off, plain trade wording, and full banned corporate/luxury buzzword list) into Growth Studio Voice DNA (auto-migrated to v2) and OutreachEmailModal instant drafts.',
+    chaptersUpdated: ['02'],
+  },
+  {
+    date: '2026-12-19',
     version: 'v1.18',
     summary:
       'Unified Nano Banana 3 Image Engine & Live OpenRouter Model Audit: removed all Seedream and retired Gemini 2.5 model clutter across Finish Visualizer and Growth Studio, standardized all image generation on Nano Banana 3 (google/gemini-nano-banana-3) via OpenRouter, upgraded Growth Studio copy/SEO defaults to live DeepSeek V4.1 Flash / Gemini 3.8 Flash / Gemma 4 31B, and added automatic localStorage migration for retired model IDs.',
