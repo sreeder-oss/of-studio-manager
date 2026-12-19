@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Mail, Sparkles, Copy, ExternalLink, Check, FileText, Loader2, Smartphone } from 'lucide-react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Mail, Sparkles, Copy, ExternalLink, Check, FileText, Loader2, Smartphone, AlertTriangle } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import type { DbContact } from '@/hooks/useContacts';
-import { useSaveContact } from '@/hooks/useContacts';
+import { useContacts, useSaveContact } from '@/hooks/useContacts';
 import {
   buildGmailComposeUrl,
   buildMailtoUrl,
@@ -21,6 +21,32 @@ interface OutreachEmailModalProps {
 }
 
 export type OutreachTopic = 'microcement' | 'venetian' | 'commercial' | 'demofree';
+export type OutreachTouch = 'touch1' | 'touch2' | 'touch3';
+
+const GENERIC_EMAIL_DOMAINS = new Set([
+  'gmail.com',
+  'yahoo.com',
+  'outlook.com',
+  'hotmail.com',
+  'icloud.com',
+  'aol.com',
+  'me.com',
+  'live.com',
+  'proton.me',
+  'protonmail.com',
+]);
+
+function extractCompanyDomain(email?: string | null): string | null {
+  const m = (email || '').trim().toLowerCase().match(/@([a-z0-9.-]+\.[a-z]{2,})$/);
+  if (!m) return null;
+  return GENERIC_EMAIL_DOMAINS.has(m[1]) ? null : m[1];
+}
+
+const TOUCHES: Array<{ id: OutreachTouch; label: string; hint: string }> = [
+  { id: 'touch1', label: 'Touch 1 · Day 0', hint: 'Intro (no attachments)' },
+  { id: 'touch2', label: 'Touch 2 · Day 4', hint: 'Sample board offer' },
+  { id: 'touch3', label: 'Touch 3 · Day 10', hint: '1-line check-in' },
+];
 
 interface TopicOption {
   id: OutreachTopic;
@@ -34,9 +60,9 @@ interface TopicOption {
 const TOPICS: TopicOption[] = [
   {
     id: 'microcement',
-    title: 'Microcement Rules & Wet Area Specs',
-    description: 'Seamless waterproof wet rooms, zero grout lines, substrate prep & mesh reinforcement',
-    defaultSubject: 'Architectural Microcement Systems & CSI Div 09 Specs — Organic Finishes',
+    title: 'Seamless Microcement Bathrooms & Showers',
+    description: 'Solo specialist · waterproof showers, zero grout lines, clean HEPA jobsite',
+    defaultSubject: 'Seamless Microcement Bathroom Walls & Waterproof Showers — Organic Finishes',
     guideTitle: 'Microcement Design & Application Guide',
     guideUrl: 'https://docs.google.com/document/d/1cRkoRKcM_2lx3dGBEoDO0ZHEDY9w-CXzRuumHdkZAAM/preview',
   },
@@ -66,40 +92,62 @@ const TOPICS: TopicOption[] = [
   },
 ];
 
-function buildInstantDraft(contact: DbContact, topicId: OutreachTopic, includeGuideLink: boolean) {
+function buildInstantDraft(
+  contact: DbContact,
+  topicId: OutreachTopic,
+  touch: OutreachTouch,
+  includeGuideLink: boolean,
+) {
   const topic = TOPICS.find((t) => t.id === topicId) || TOPICS[0];
   const greeting = contact.name ? `Hi ${contact.name.split(' ')[0]},` : 'Hello,';
+  const signoff = `\n\nBest,\nShawn Reeder — Organic Finishes LLC\n(405) 816-0750 | https://organicfinishesllc.org | Instagram: @organic.finishes (https://instagram.com/organic.finishes)`;
+
+  if (touch === 'touch2') {
+    return {
+      subject: `Re: ${topic.defaultSubject}`,
+      body:
+        `${greeting}\n\nFollowing up briefly from earlier this week — I'd be glad to drop off or ship a physical microcement sample board for your material library so your team can feel the seamless waterproof finish firsthand.\n\nNo pressure at all — just let me know if a board would be useful for any upcoming bathroom or shower projects.${signoff}`,
+    };
+  }
+
+  if (touch === 'touch3') {
+    return {
+      subject: `Re: ${topic.defaultSubject}`,
+      body:
+        `${greeting}\n\nQuick check-in — do you have any upcoming bathroom walls or waterproof shower scopes where seamless, grout-free microcement might be a fit?${signoff}`,
+    };
+  }
+
   const guideSection = includeGuideLink
-    ? `\n\nView our ${topic.guideTitle} here:\n${topic.guideUrl}\n\nPortfolio & Systems: https://organicfinishesllc.org`
-    : `\n\nPortfolio & Systems: https://organicfinishesllc.org`;
+    ? `\n\nReference guide (${topic.guideTitle}):\n${topic.guideUrl}`
+    : '';
 
   let topicMessage = '';
   switch (topicId) {
     case 'microcement':
-      topicMessage = `I'm reaching out from Organic Finishes LLC. We specialize in artisan microcement systems for seamless floors, feature walls, and waterproof showers/wet areas across Oklahoma, Texas, Arkansas, Kansas, and Missouri.\n\nOur system delivers a continuous, hand-troweled mineral finish with zero grout lines or maintenance callbacks. Every wet application includes commercial liquid waterproofing and embedded fiberglass mesh reinforcement.`;
+      topicMessage = `I'm Shawn Reeder with Organic Finishes LLC — a solo architectural finish specialist focused on seamless microcement bathroom walls and waterproof showers.\n\nEvery wet-area install is hand-troweled with zero grout lines, full commercial waterproofing, and a clean Festool HEPA-extracted jobsite.\n\nRecent work & finish proof:\n• Instagram: @organic.finishes (https://instagram.com/organic.finishes)\n• Website: https://organicfinishesllc.org`;
       break;
     case 'commercial':
-      topicMessage = `I wanted to briefly introduce Organic Finishes LLC for your upcoming CSI Division 09 interior finish and specialty coating bids.\n\nTwo key reasons commercial GCs partner with us:\n1. Festool HEPA Dust Extraction: Safe, fully dust-controlled prep for active retail, hospitality, or occupied office build-outs.\n2. Overnight & Off-Hours Execution: We mobilize night shifts to keep your turnover on schedule without interrupting business operations.\n\nI handle every project with single-point owner accountability. Fully insured and ready on PlanHub, BuildingConnected, and Procore.`;
+      topicMessage = `I wanted to briefly introduce Organic Finishes LLC for your upcoming CSI Division 09 interior finish and seamless microcement scopes.\n\nTwo key reasons GCs partner with us:\n1. Clean Festool HEPA Dust Extraction for occupied or high-finish jobsites.\n2. Single-point owner accountability with off-hours flexibility when schedules require it.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
       break;
     case 'venetian':
-      topicMessage = `I'm reaching out from Organic Finishes LLC regarding specialty wall finishes for your architectural and design projects. We hand-craft authentic Venetian plasters, Marmorino, and Tadelakt lime plasters with custom integral color palettes.\n\nCustom project sample boards matching your exact palette are produced for your design approval prior to mobilization.`;
+      topicMessage = `I'm Shawn Reeder with Organic Finishes LLC. Alongside seamless microcement bathrooms and waterproof showers, I hand-trowel authentic Venetian Marmorino, Tadelakt, and lime plasters with a clean HEPA jobsite.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
       break;
     case 'demofree':
-      topicMessage = `I wanted to share a high-value alternative to traditional tile demolition for upcoming remodel scopes. Our microcement system bonds tenaciously over sound existing tile, concrete, and substrates, bypassing days of noisy demolition, dust containment, and debris disposal while delivering an ultra-modern seamless stone finish.`;
+      topicMessage = `I wanted to share a clean alternative to full tile tear-outs for upcoming bathroom remodels. Seamless microcement bonds directly over sound existing tile or Level 4 drywall — delivering waterproof, zero-grout bathroom walls and showers with Festool HEPA dust control.\n\nRecent work: @organic.finishes (https://instagram.com/organic.finishes) · https://organicfinishesllc.org`;
       break;
   }
 
-  const signoff = `\n\nI'd welcome the opportunity to review any upcoming drawings or provide preliminary budget numbers for your team.\n\nBest regards,\nShawn Reeder — Owner & Principal Applicator\nOrganic Finishes LLC\nDirect: (405) 816-0750\nEmail: contact@organicfinishesllc.org\nWebsite: https://organicfinishesllc.org\nInstagram: https://instagram.com/organic.finishes`;
-
   return {
     subject: topic.defaultSubject,
-    body: `${greeting}\n\n${topicMessage}${guideSection}${signoff}`,
+    body: `${greeting}\n\n${topicMessage}${guideSection}\n\nHappy to share a physical sample board or answer any substrate questions whenever a project comes up.${signoff}`,
   };
 }
 
 export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact, isOpen, onClose }) => {
   const [selectedTopic, setSelectedTopic] = useState<OutreachTopic>('microcement');
-  const [includeGuideLink, setIncludeGuideLink] = useState(true);
+  const [selectedTouch, setSelectedTouch] = useState<OutreachTouch>('touch1');
+  const [includeGuideLink, setIncludeGuideLink] = useState(false);
   const [customInstruction, setCustomInstruction] = useState('');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -107,17 +155,32 @@ export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact,
   const [isGeneratingAI, setIsGeneratingAI] = useState(false);
   const [draftSource, setDraftSource] = useState<'preset' | 'ai'>('preset');
 
+  const { data: allContacts = [] } = useContacts();
   const saveContact = useSaveContact();
   const currentTopic = TOPICS.find((t) => t.id === selectedTopic) || TOPICS[0];
 
-  // Refresh instant preset when contact, topic, or guide toggle changes
+  const sameDomainSentToday = useMemo(() => {
+    if (!contact) return null;
+    const domain = extractCompanyDomain(contact.email);
+    if (!domain) return null;
+    const today = new Date().toLocaleDateString();
+    const peer = allContacts.find((c) => {
+      if (c.id === contact.id) return false;
+      if (extractCompanyDomain(c.email) !== domain) return false;
+      const info = getOutreachSentInfo(c.notes);
+      return info.sent && info.lastSentDate === today;
+    });
+    return peer ? { domain, peerName: peer.name } : null;
+  }, [contact, allContacts]);
+
+  // Refresh instant preset when contact, topic, touch, or guide toggle changes
   useEffect(() => {
     if (!contact) return;
-    const draft = buildInstantDraft(contact, selectedTopic, includeGuideLink);
+    const draft = buildInstantDraft(contact, selectedTopic, selectedTouch, includeGuideLink);
     setSubject(draft.subject);
     setBody(draft.body);
     setDraftSource('preset');
-  }, [contact, selectedTopic, includeGuideLink]);
+  }, [contact, selectedTopic, selectedTouch, includeGuideLink]);
 
   if (!contact) return null;
 
@@ -129,7 +192,7 @@ export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact,
         contactEmail: contact.email,
         contactAddress: contact.address,
         contactNotes: contact.notes,
-        topicTitle: currentTopic.title,
+        topicTitle: `${currentTopic.title} (${TOUCHES.find((t) => t.id === selectedTouch)?.label ?? 'Touch 1'})`,
         topicSummary: currentTopic.description,
         customInstruction,
         includeGuideLink,
@@ -154,9 +217,10 @@ export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact,
   const logOutreach = async () => {
     try {
       const topicTitle = TOPICS.find((t) => t.id === selectedTopic)?.title || selectedTopic;
+      const touchLabel = TOUCHES.find((t) => t.id === selectedTouch)?.label || 'Touch 1';
       const today = new Date().toLocaleDateString();
       const tag = draftSource === 'ai' ? 'AI Outreach' : 'Outreach';
-      const logEntry = `[${tag}: Emailed "${topicTitle}" on ${today}]`;
+      const logEntry = `[${tag}: ${touchLabel} · Emailed "${topicTitle}" on ${today}]`;
       const existingNotes = contact.notes || '';
       const updatedNotes = existingNotes ? `${existingNotes}\n${logEntry}` : logEntry;
 
@@ -292,10 +356,43 @@ export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact,
         </DialogHeader>
 
         <div className="space-y-4 overflow-y-auto no-scrollbar py-2 pr-1 flex-1">
+          {sameDomainSentToday && (
+            <div className="p-2.5 rounded-xl bg-warning/10 border border-warning/30 text-[11px] text-warning flex items-start gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+              <span>
+                <strong>Same-domain stagger:</strong> {sameDomainSentToday.peerName} (@{sameDomainSentToday.domain}) was already emailed today — stagger contacts at the same company across different days.
+              </span>
+            </div>
+          )}
+
+          {/* 3-Touch Cadence Selector */}
+          <div>
+            <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">
+              Cadence Touch (3-Touch Outreach)
+            </label>
+            <div className="grid grid-cols-3 gap-1.5">
+              {TOUCHES.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedTouch(t.id)}
+                  className={`text-left p-2 rounded-xl border text-xs transition-all ${
+                    selectedTouch === t.id
+                      ? 'border-primary bg-primary/10 text-foreground ring-1 ring-primary/40'
+                      : 'border-border bg-card/60 hover:bg-card text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <p className="font-bold text-[10px] uppercase tracking-wider text-foreground">{t.label}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{t.hint}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Topic Selector */}
           <div>
             <label className="block text-[10px] font-bold uppercase tracking-widest text-muted-foreground mb-1.5">
-              1. Pick Topic / Attachment Focus
+              1. Pick Topic Focus
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {TOPICS.map((t) => (
@@ -322,7 +419,7 @@ export const OutreachEmailModal: React.FC<OutreachEmailModalProps> = ({ contact,
               <FileText className="h-4 w-4 text-primary shrink-0" />
               <div>
                 <p className="text-xs font-medium text-foreground">Include "{currentTopic.guideTitle}" link</p>
-                <p className="text-[11px] text-muted-foreground">Auto-links on Send in Gmail (or pastes as a clickable link via Copy Draft)</p>
+                <p className="text-[11px] text-muted-foreground">Off by default for cold Touch 1 (no PDFs/attachments) — enable on warm replies or spec requests</p>
               </div>
             </div>
             <input

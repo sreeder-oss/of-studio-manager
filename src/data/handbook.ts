@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.15';
+export const HANDBOOK_VERSION = 'v1.16';
 export const HANDBOOK_LAST_UPDATED = 'December 18, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -165,6 +165,8 @@ export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
         bullets: [
           'Android uses native Gmail intent targeting com.google.android.gm; iOS uses googlegmail:///co; Desktop opens standard Gmail web compose (view=cm&fs=1&tf=cm).',
           'Use the 1-tap Copy To and Copy Subject buttons if you prefer composing manually or if a long email body approaches URL length limits.',
+          'Default Outreach Focus & 3-Touch Cadence: Seamless microcement bathroom walls and waterproof showers (solo specialist, zero grout lines, clean HEPA jobsite), proof links (@organic.finishes + organicfinishesllc.org), no PDF/guide attachments on cold Touch 1, Touch 2 (Day 4 physical sample-board offer), and Touch 3 (Day 10 one-line check-in).',
+          'Sent-History & Same-Domain Stagger Guard: OutreachEmailModal displays prior sent dates and warns if another contact sharing the same company domain was already emailed today so you can stagger across different days.',
           'Once a lead replies, tap To Client to convert them in-place (preserving email history and moving them to /contacts), or tap Promote → Estimate to convert and jump straight into a new quote.',
         ],
         callout: {
@@ -546,6 +548,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-18',
+    version: 'v1.16',
+    summary:
+      'Lean Outreach Alignment & Supabase RLS Security Audit: aligned OutreachEmailModal defaults to seamless microcement bathroom walls & waterproof showers, 3-touch cadence (Day 0 no-attachment intro with @organic.finishes + organicfinishesllc.org proof links, Day 4 sample-board offer, Day 10 1-line check-in), and same-domain daily stagger warning. Audited and enabled Row-Level Security + owner-only policies on all 6 exposed public tables in Supabase project azqtcyjdqpqsiahplbya.',
+    chaptersUpdated: ['02'],
+  },
   {
     date: '2026-12-18',
     version: 'v1.15',
