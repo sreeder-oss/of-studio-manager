@@ -586,40 +586,30 @@ const Settings: React.FC = () => {
           </p>
         </div>
 
-        {/* Finish Visualizer (Image Generation) Model & Key */}
+        {/* Image Generation (Nano Banana 3 — Finish Visualizer & Growth Studio) */}
         <div className="pt-3 border-t border-border space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
               <Sparkles size={13} className="text-primary" />
-              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">Finish Visualizer (Image Generation)</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                Image Generation — Nano Banana 3
+              </p>
             </div>
             <span className="text-[9px] text-muted-foreground font-mono">
-              {VISUALIZER_MODELS.find((m) => m.id === visualizerModel)?.label ?? 'Seedream 5.0 Lite'}
+              google/gemini-nano-banana-3
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-            {VISUALIZER_MODELS.map((vm) => {
-              const selected = vm.id === visualizerModel;
-              return (
-                <button
-                  key={vm.id}
-                  type="button"
-                  onClick={() => handleVisualizerModelChange(vm.id)}
-                  className={`text-left p-2.5 rounded-lg border transition-all space-y-1 ${
-                    selected
-                      ? 'border-primary bg-primary/10 shadow-sm'
-                      : 'border-border bg-accent/40 hover:bg-accent'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="text-[11px] font-bold text-foreground leading-tight">{vm.label}</span>
-                    {selected && <Check size={12} className="text-primary shrink-0" />}
-                  </div>
-                  <p className="text-[10px] text-muted-foreground leading-snug">{vm.blurb}</p>
-                </button>
-              );
-            })}
+          <div className="p-2.5 rounded-lg border border-primary/40 bg-primary/10 flex items-center justify-between gap-2">
+            <div className="space-y-0.5">
+              <div className="text-[11px] font-bold text-foreground">
+                Nano Banana 3 (Unified Image Engine)
+              </div>
+              <p className="text-[10px] text-muted-foreground leading-snug">
+                Powers both Finish Visualizer and Growth Studio Visuals via your OpenRouter key (~$0.034/image at 1K).
+              </p>
+            </div>
+            <Check size={14} className="text-primary shrink-0" />
           </div>
 
           <div className="space-y-2">

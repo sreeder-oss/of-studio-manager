@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, Cloud, KeyRound, Sparkles, X } from 'lucide-react';
-import type { AIProvider, AppSettings } from '../types/studio';
+import type { AppSettings } from '../types/studio';
 
 interface SettingsModalProps {
   open: boolean;
@@ -25,17 +25,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 }) => {
   if (!open) return null;
 
-  const setProvider = (provider: AIProvider) => {
-    onChangeSettings({
-      ...settings,
-      aiProvider: provider,
-      model:
-        provider === 'openrouter' ? 'google/gemini-2.5-flash' : 'gemini-2.5-flash',
-      imageModel:
-        provider === 'openrouter' ? 'google/gemini-nano-banana-3' : 'gemini-nano-banana-3',
-    });
-  };
-
   return (
     <div
       style={{
@@ -56,111 +45,97 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       >
         <div className="output-header" style={{ marginBottom: 14 }}>
           <h2 className="surface-title" style={{ margin: 0 }}>
-            Studio Connections &amp; Settings
+            Growth Studio — Models &amp; Drive Sync
           </h2>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose}>
             <X size={18} />
           </button>
         </div>
 
-        {/* AI Engine */}
+        {/* AI Engine — OpenRouter Unified */}
         <div className="surface-subtle" style={{ marginBottom: 16 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
             <KeyRound size={16} color="var(--accent)" />
-            <strong style={{ fontSize: 14.5 }}>AI Engine (Copy, SEO &amp; Nano Banana 3)</strong>
-          </div>
-
-          <div className="segmented" style={{ marginBottom: 12 }}>
-            <button
-              type="button"
-              className={`segmented-btn ${settings.aiProvider === 'openrouter' ? 'active' : ''}`}
-              onClick={() => setProvider('openrouter')}
-            >
-              OpenRouter (Recommended)
-            </button>
-            <button
-              type="button"
-              className={`segmented-btn ${settings.aiProvider === 'gemini' ? 'active' : ''}`}
-              onClick={() => setProvider('gemini')}
-            >
-              Gemini Direct
-            </button>
+            <strong style={{ fontSize: 14.5 }}>OpenRouter AI Engine (Unified Studio Key)</strong>
           </div>
 
           <div className="field">
             <label className="field-label">
-              {settings.aiProvider === 'openrouter' ? 'OpenRouter API Key' : 'Gemini API Key'}
+              OpenRouter API Key
               <span className="mono" style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Stored locally in browser
+                Auto-synced from Studio Manager
               </span>
             </label>
             <input
               type="password"
               className="input mono"
               value={settings.apiKey}
-              onChange={(e) => onChangeSettings({ ...settings, apiKey: e.target.value })}
-              placeholder={settings.aiProvider === 'openrouter' ? 'sk-or-v1-...' : 'AIza...'}
+              onChange={(e) =>
+                onChangeSettings({
+                  ...settings,
+                  aiProvider: 'openrouter',
+                  apiKey: e.target.value,
+                })
+              }
+              placeholder="sk-or-v1-..."
             />
           </div>
 
           <div className="field">
-            <label className="field-label">Text &amp; Vision Model (IG + SEO Blog)</label>
+            <label className="field-label">Text &amp; Vision Model (IG Posts, Reels &amp; SEO Blog)</label>
             <select
               className="select mono"
-              value={settings.model}
-              onChange={(e) => onChangeSettings({ ...settings, model: e.target.value })}
+              value={settings.model || 'deepseek/deepseek-v4.1-flash'}
+              onChange={(e) =>
+                onChangeSettings({
+                  ...settings,
+                  aiProvider: 'openrouter',
+                  model: e.target.value,
+                })
+              }
             >
-              {settings.aiProvider === 'openrouter' ? (
-                <>
-                  <option value="google/gemini-2.5-flash">google/gemini-2.5-flash (Fast + Vision)</option>
-                  <option value="google/gemini-2.5-pro">google/gemini-2.5-pro (Deep SEO + Vision)</option>
-                  <option value="google/gemini-3-flash-preview">google/gemini-3-flash-preview</option>
-                  <option value="anthropic/claude-3.7-sonnet">anthropic/claude-3.7-sonnet</option>
-                </>
-              ) : (
-                <>
-                  <option value="gemini-2.5-flash">gemini-2.5-flash (Fast + Vision)</option>
-                  <option value="gemini-2.5-pro">gemini-2.5-pro (Deep SEO + Vision)</option>
-                </>
-              )}
+              <option value="deepseek/deepseek-v4.1-flash">
+                deepseek/deepseek-v4.1-flash (Primary — Fast + Vision)
+              </option>
+              <option value="google/gemini-3.8-flash">
+                google/gemini-3.8-flash (Google Latest Flash + Vision)
+              </option>
+              <option value="google/gemma-4-31b-it">
+                google/gemma-4-31b-it (Studio Backup + Vision)
+              </option>
             </select>
           </div>
 
-          <div className="field" style={{ marginBottom: 0 }}>
-            <label className="field-label">
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-                <Sparkles size={13} color="var(--accent)" /> Image Model (Visual Studio)
-              </span>
-            </label>
-            <select
-              className="select mono"
-              value={settings.imageModel || 'google/gemini-nano-banana-3'}
-              onChange={(e) => onChangeSettings({ ...settings, imageModel: e.target.value })}
-            >
-              {settings.aiProvider === 'openrouter' ? (
-                <>
-                  <option value="google/gemini-nano-banana-3">
-                    google/gemini-nano-banana-3 (Nano Banana 3 — Newest)
-                  </option>
-                  <option value="google/gemini-nano-banana-2.1">
-                    google/gemini-nano-banana-2.1 (Nano Banana 2.1)
-                  </option>
-                  <option value="google/gemini-3.1-flash-image">
-                    google/gemini-3.1-flash-image (Nano Banana 2)
-                  </option>
-                  <option value="google/gemini-3-pro-image">
-                    google/gemini-3-pro-image (Nano Banana Pro)
-                  </option>
-                </>
-              ) : (
-                <>
-                  <option value="gemini-nano-banana-3">gemini-nano-banana-3 (Nano Banana 3 — Newest)</option>
-                  <option value="gemini-nano-banana-2.1">gemini-nano-banana-2.1 (Nano Banana 2.1)</option>
-                  <option value="gemini-3.1-flash-image">gemini-3.1-flash-image (Nano Banana 2)</option>
-                  <option value="gemini-3-pro-image">gemini-3-pro-image (Nano Banana Pro)</option>
-                </>
-              )}
-            </select>
+          <div
+            className="output-block"
+            style={{
+              marginBottom: 0,
+              padding: '10px 12px',
+              borderColor: 'var(--accent-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+            }}
+          >
+            <div>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                }}
+              >
+                <Sparkles size={13} color="var(--accent)" />
+                <span>Image Engine: Nano Banana 3</span>
+              </div>
+              <div className="mono" style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 2 }}>
+                google/gemini-nano-banana-3 (~$0.034/image at 1K)
+              </div>
+            </div>
+            <span className="badge badge-sage">Active</span>
           </div>
         </div>
 

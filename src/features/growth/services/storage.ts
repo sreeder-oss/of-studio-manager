@@ -31,7 +31,18 @@ function readArray<T>(key: string, fallback: T[] = []): T[] {
 }
 
 export function loadSettings(): AppSettings {
-  return readJson(KEYS.settings, DEFAULT_SETTINGS);
+  const loaded = readJson(KEYS.settings, DEFAULT_SETTINGS);
+  // Auto-migrate retired Gemini 2.5 models that return 404 on OpenRouter
+  const model =
+    !loaded.model || /gemini-2\.5/i.test(loaded.model)
+      ? DEFAULT_SETTINGS.model
+      : loaded.model;
+  return {
+    ...loaded,
+    aiProvider: 'openrouter',
+    model,
+    imageModel: 'google/gemini-nano-banana-3',
+  };
 }
 
 export function saveSettings(settings: AppSettings): void {

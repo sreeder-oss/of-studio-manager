@@ -158,28 +158,9 @@ export const VisualStudio: React.FC<VisualStudioProps> = ({
         </div>
 
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-          <select
-            className="select mono"
-            style={{ width: 'auto', minWidth: 250, padding: '8px 12px', fontSize: 12.5 }}
-            value={settings.imageModel || 'google/gemini-nano-banana-3'}
-            onChange={(e) => onChangeSettings({ ...settings, imageModel: e.target.value })}
-          >
-            {settings.aiProvider === 'openrouter' ? (
-              <>
-                <option value="google/gemini-nano-banana-3">Nano Banana 3 (Newest — Dec 2026)</option>
-                <option value="google/gemini-nano-banana-2.1">Nano Banana 2.1 (Fast Flash)</option>
-                <option value="google/gemini-3.1-flash-image">Nano Banana 2 (3.1 Flash Image)</option>
-                <option value="google/gemini-3-pro-image">Nano Banana Pro (3 Pro Image)</option>
-              </>
-            ) : (
-              <>
-                <option value="gemini-nano-banana-3">gemini-nano-banana-3 (Newest)</option>
-                <option value="gemini-nano-banana-2.1">gemini-nano-banana-2.1</option>
-                <option value="gemini-3.1-flash-image">gemini-3.1-flash-image</option>
-                <option value="gemini-3-pro-image">gemini-3-pro-image</option>
-              </>
-            )}
-          </select>
+          <span className="badge badge-accent mono" style={{ padding: '6px 12px', fontSize: 12 }}>
+            Nano Banana 3 • google/gemini-nano-banana-3
+          </span>
         </div>
       </div>
 

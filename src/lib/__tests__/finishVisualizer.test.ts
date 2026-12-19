@@ -79,40 +79,8 @@ describe('generateFinishVisualization', () => {
     ).rejects.toThrow(/OpenRouter API key required/i);
   });
 
-  it('uses dedicated Visualizer key & Seedream 5.0 Lite Images API by default', async () => {
-    window.localStorage.setItem(VISUALIZER_KEY_STORAGE_KEY, 'sk-or-seedream-key-999');
-    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(
-        JSON.stringify({
-          data: [{ b64_json: 'ZmFrZQ==', media_type: 'image/png' }],
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      ),
-    );
-
-    const res = await generateFinishVisualization({
-      roomImageDataUrl: 'data:image/jpeg;base64,cm9vbQ==',
-      inspirationImageDataUrl: 'data:image/jpeg;base64,aW5zcA==',
-      prompt: 'Render Biolime',
-    });
-
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-    expect(String(fetchSpy.mock.calls[0][0])).toBe('https://openrouter.ai/api/v1/images');
-    const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body || '{}')) as {
-      model?: string;
-      response_format?: string;
-      input_references?: Array<{ type?: string }>;
-    };
-    expect(body.model).toBe('bytedance-seed/seedream-5-0-lite');
-    expect(body.response_format).toBe('b64_json');
-    expect(body.input_references).toHaveLength(2);
-    expect(res.imageDataUrl).toBe('data:image/png;base64,ZmFrZQ==');
-    expect(res.modelUsed).toBe('bytedance-seed/seedream-5-0-lite');
-  });
-
-  it('supports Gemini Chat API when Gemini is selected and reuses primary OpenRouter key', async () => {
-    window.localStorage.setItem(DEEPSEEK_KEY_STORAGE_KEY, 'sk-or-test-key-123');
-    window.localStorage.setItem(VISUALIZER_MODEL_STORAGE_KEY, 'google/gemini-2.5-flash-image-preview');
+  it('uses dedicated Visualizer key & Nano Banana 3 via OpenRouter Chat API by default', async () => {
+    window.localStorage.setItem(VISUALIZER_KEY_STORAGE_KEY, 'sk-or-nb3-key-999');
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
       new Response(
         JSON.stringify({
@@ -137,11 +105,43 @@ describe('generateFinishVisualization', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(String(fetchSpy.mock.calls[0][0])).toBe('https://openrouter.ai/api/v1/chat/completions');
     const body = JSON.parse(String(fetchSpy.mock.calls[0][1]?.body || '{}')) as {
+      model?: string;
       modalities?: string[];
       messages?: Array<{ content?: Array<{ type?: string }> }>;
     };
+    expect(body.model).toBe('google/gemini-nano-banana-3');
     expect(body.modalities).toEqual(['image', 'text']);
     expect(body.messages?.[0]?.content).toHaveLength(3);
+    expect(res.imageDataUrl).toBe('data:image/png;base64,ZmFrZQ==');
+    expect(res.modelUsed).toBe('google/gemini-nano-banana-3');
+  });
+
+  it('reuses primary OpenRouter key for Nano Banana 3 when no dedicated Visualizer key is set', async () => {
+    window.localStorage.setItem(DEEPSEEK_KEY_STORAGE_KEY, 'sk-or-test-key-123');
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          choices: [
+            {
+              message: {
+                images: [{ image_url: { url: 'data:image/png;base64,ZmFrZQ==' } }],
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const res = await generateFinishVisualization({
+      roomImageDataUrl: 'data:image/jpeg;base64,cm9vbQ==',
+      inspirationImageDataUrl: 'data:image/jpeg;base64,aW5zcA==',
+      prompt: 'Render Biolime',
+    });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(String(fetchSpy.mock.calls[0][0])).toBe('https://openrouter.ai/api/v1/chat/completions');
+    expect(res.modelUsed).toBe('google/gemini-nano-banana-3');
     expect(res.imageDataUrl).toBe('data:image/png;base64,ZmFrZQ==');
   });
 });

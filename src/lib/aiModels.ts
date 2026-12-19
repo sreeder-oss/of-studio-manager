@@ -50,32 +50,14 @@ export interface VisualizerModelOption {
 
 export const VISUALIZER_MODELS: VisualizerModelOption[] = [
   {
-    id: 'bytedance-seed/seedream-5-0-pro',
-    label: 'Seedream 5.0 Pro',
-    endpoint: 'images',
-    blurb: 'Highest material realism & reference fidelity (~$0.045/image, 2K–4K).',
-  },
-  {
-    id: 'bytedance-seed/seedream-5-0-lite',
-    label: 'Seedream 5.0 Lite',
-    endpoint: 'images',
-    blurb: 'Fast, budget-friendly image editing & multi-reference (~$0.035/image).',
-  },
-  {
-    id: 'google/gemini-2.5-flash-image-preview',
-    label: 'Gemini 2.5 Flash Image (Preview)',
+    id: 'google/gemini-nano-banana-3',
+    label: 'Nano Banana 3',
     endpoint: 'chat',
-    blurb: 'Multimodal image-edit fallback via OpenRouter Chat API.',
-  },
-  {
-    id: 'google/gemini-2.5-flash-image',
-    label: 'Gemini 2.5 Flash Image',
-    endpoint: 'chat',
-    blurb: 'Stable Gemini image-edit fallback via OpenRouter Chat API.',
+    blurb: 'Google’s newest image generation & precise editing model via OpenRouter (~$0.034/image at 1K, up to 4K).',
   },
 ];
 
-export const DEFAULT_VISUALIZER_MODEL_ID = 'bytedance-seed/seedream-5-0-lite';
+export const DEFAULT_VISUALIZER_MODEL_ID = 'google/gemini-nano-banana-3';
 export const VISUALIZER_MODEL_STORAGE_KEY = 'of-visualizer-model';
 export const VISUALIZER_KEY_STORAGE_KEY = 'of-visualizer-api-key';
 

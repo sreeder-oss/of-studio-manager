@@ -551,6 +551,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
   {
     date: '2026-12-19',
+    version: 'v1.18',
+    summary:
+      'Unified Nano Banana 3 Image Engine & Live OpenRouter Model Audit: removed all Seedream and retired Gemini 2.5 model clutter across Finish Visualizer and Growth Studio, standardized all image generation on Nano Banana 3 (google/gemini-nano-banana-3) via OpenRouter, upgraded Growth Studio copy/SEO defaults to live DeepSeek V4.1 Flash / Gemini 3.8 Flash / Gemma 4 31B, and added automatic localStorage migration for retired model IDs.',
+    chaptersUpdated: ['02', '04'],
+  },
+  {
+    date: '2026-12-19',
     version: 'v1.17',
     summary:
       'Growth Studio (/growth) Integration: brought IG Posts, IG Reels (+ Reels Launchpad), optional IG Stories, Nano Banana 3 Visual Studio (google/gemini-nano-banana-3), Strict-SEO Hostinger Blog Studio with live SEO/Voice Audit, Shawn’s Voice DNA, and 100 recursively synced Outreach Drive photos (including Bentonville, AR Commission) directly into OF Studio Manager — automatically sharing your saved Studio OpenRouter API key.',

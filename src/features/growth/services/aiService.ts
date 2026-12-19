@@ -85,7 +85,10 @@ async function callLLM(
         'X-Title': 'OF Growth Studio',
       },
       body: JSON.stringify({
-        model: settings.model || 'google/gemini-2.5-flash',
+        model:
+          !settings.model || /gemini-2\.5/i.test(settings.model)
+            ? 'deepseek/deepseek-v4.1-flash'
+            : settings.model,
         temperature: 0.65,
         messages: [
           { role: 'system', content: systemPrompt },
@@ -108,7 +111,7 @@ async function callLLM(
   }
 
   // Gemini Direct API
-  const modelName = (settings.model || 'gemini-2.5-flash').replace(/^google\//, '');
+  const modelName = (settings.model || 'gemini-3.8-flash').replace(/^google\//, '');
   const parts: Array<{ text: string } | { inline_data: { mime_type: string; data: string } }> = [
     { text: userPrompt },
   ];

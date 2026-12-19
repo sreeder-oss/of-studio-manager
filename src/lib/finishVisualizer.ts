@@ -227,7 +227,6 @@ export function getVisualizerOpenRouterKey(): string {
 }
 
 const OPENROUTER_CHAT_URL = 'https://openrouter.ai/api/v1/chat/completions';
-const OPENROUTER_IMAGES_URL = 'https://openrouter.ai/api/v1/images';
 export const VISUALIZER_IMAGE_MODELS = VISUALIZER_MODELS.map((m) => m.id);
 
 function getOrderedVisualizerModels() {
@@ -261,67 +260,6 @@ export async function generateFinishVisualization(params: {
 
   for (const modelCfg of getOrderedVisualizerModels()) {
     const model = modelCfg.id;
-
-    if (modelCfg.endpoint === 'images') {
-      const inputReferences: Array<{ type: 'image_url'; image_url: { url: string } }> = [
-        { type: 'image_url', image_url: { url: params.roomImageDataUrl } },
-      ];
-      if (params.inspirationImageDataUrl) {
-        inputReferences.push({
-          type: 'image_url',
-          image_url: { url: params.inspirationImageDataUrl },
-        });
-      }
-
-      const resp = await fetch(OPENROUTER_IMAGES_URL, {
-        method: 'POST',
-        signal: params.signal,
-        headers,
-        body: JSON.stringify({
-          model,
-          prompt: params.prompt,
-          response_format: 'b64_json',
-          input_references: inputReferences,
-        }),
-      });
-
-      if (!resp.ok) {
-        let errDetail = `HTTP ${resp.status}`;
-        try {
-          const j = (await resp.json()) as { error?: { message?: string } | string };
-          if (typeof j?.error === 'string') errDetail = j.error;
-          else if (j?.error?.message) errDetail = j.error.message;
-        } catch {
-          /* ignore */
-        }
-        lastError = `${model}: ${errDetail}`;
-        if (resp.status === 401 || resp.status === 402 || resp.status === 403) {
-          if (/missing authentication header/i.test(errDetail)) {
-            throw new Error(
-              'OpenRouter rejected your API key (invalid or incomplete sk-or-v1-... key). Re-copy your full key from openrouter.ai/keys and click "Save Visualizer Key" in Settings.',
-            );
-          }
-          throw new Error(`OpenRouter rejected the request (${errDetail}). Check your key/credits in Settings.`);
-        }
-        continue;
-      }
-
-      const imgJson = (await resp.json()) as {
-        data?: Array<{ b64_json?: string; url?: string; media_type?: string }>;
-      };
-      const first = imgJson?.data?.[0];
-      if (first?.b64_json) {
-        const mime = first.media_type || 'image/png';
-        return { imageDataUrl: `data:${mime};base64,${first.b64_json}`, modelUsed: model };
-      }
-      if (first?.url) {
-        const dataUrl = await urlToDataUrl(first.url);
-        return { imageDataUrl: dataUrl, modelUsed: model };
-      }
-
-      lastError = `${model} returned no image data.`;
-      continue;
-    }
 
     const contentParts: Array<
       | { type: 'text'; text: string }

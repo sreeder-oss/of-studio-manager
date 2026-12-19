@@ -3,7 +3,7 @@ import type { AppSettings, SeoTopicIdea, VoiceProfile } from '../types/studio';
 export const DEFAULT_SETTINGS: AppSettings = {
   aiProvider: 'openrouter',
   apiKey: '',
-  model: 'google/gemini-2.5-flash',
+  model: 'deepseek/deepseek-v4.1-flash',
   imageModel: 'google/gemini-nano-banana-3',
   googleApiKey: '',
   googleClientId: '',
