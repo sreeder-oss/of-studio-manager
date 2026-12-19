@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LogOut, Menu, X } from 'lucide-react';
+import { LogOut, Menu, Sparkles, X } from 'lucide-react';
 import {
   DashboardIcon,
   EstimatesIcon,
@@ -44,6 +44,7 @@ const coreNav: NavItem[] = [
 const studioNav: NavItem[] = [
   { path: '/contacts', label: 'Contacts', icon: ContactsIcon, tone: 'gold' },
   { path: '/outreach', label: 'Outreach', icon: OutreachIcon, tone: 'gold' },
+  { path: '/growth', label: 'Growth Studio', icon: Sparkles, tone: 'green' },
   { path: '/visualizer', label: 'Finish Visualizer', icon: VisualizerIcon, tone: 'green' },
   { path: '/services', label: 'Price Book', icon: PriceBookIcon, tone: 'gold' },
   { path: '/systems', label: 'Systems Library', icon: SystemsLibraryIcon, tone: 'green' },
@@ -337,6 +338,7 @@ const AppLayout: React.FC = () => {
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {[
                   { path: '/outreach', label: 'Outreach', icon: OutreachIcon, tone: 'gold' as NavTone },
+                  { path: '/growth', label: 'Growth Studio', icon: Sparkles, tone: 'green' as NavTone },
                   { path: '/visualizer', label: 'Finish Visualizer', icon: VisualizerIcon, tone: 'green' as NavTone },
                   { path: '/receipts', label: 'Receipts', icon: ReceiptsIcon, tone: 'gold' as NavTone },
                   { path: '/projects', label: 'Projects', icon: ProjectsIcon, tone: 'green' as NavTone },

@@ -544,10 +544,18 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
   { term: 'Stripe Online Payments (ACH & Card)', chapterId: 'estimates-invoices', sectionId: 'converting-to-invoices', note: 'Generate Bank Only ($5 max) or Bank + Card pay links with auto webhook ledger recording' },
   { term: 'Systems Library', chapterId: 'pricing-and-systems', sectionId: 'catalog-structure', note: 'SureCrete, Meoded, Romabio, Vasari & Mineral coverage/costs' },
   { term: 'Tax Summary (/reports/tax)', chapterId: 'receipts-tax', sectionId: 'tax-summary-report', note: 'Annual revenue vs. deductible expenses report' },
+  { term: 'Growth Studio (/growth)', chapterId: 'outreach', sectionId: 'outreach-hub', note: 'IG Posts/Reels/Stories, Nano Banana 3 Visual Studio, Strict-SEO Hostinger Blog, Voice DNA & 100 Outreach photos sharing your Studio OpenRouter key' },
   { term: 'Travel Policy (1.5 hr Radius)', chapterId: 'studio-overview', sectionId: 'brand-and-settings', note: 'Sand Springs / Tulsa base; hotel + food beyond 1.5 hrs' },
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-19',
+    version: 'v1.17',
+    summary:
+      'Growth Studio (/growth) Integration: brought IG Posts, IG Reels (+ Reels Launchpad), optional IG Stories, Nano Banana 3 Visual Studio (google/gemini-nano-banana-3), Strict-SEO Hostinger Blog Studio with live SEO/Voice Audit, Shawn’s Voice DNA, and 100 recursively synced Outreach Drive photos (including Bentonville, AR Commission) directly into OF Studio Manager — automatically sharing your saved Studio OpenRouter API key.',
+    chaptersUpdated: ['02', '04'],
+  },
   {
     date: '2026-12-18',
     version: 'v1.16',
