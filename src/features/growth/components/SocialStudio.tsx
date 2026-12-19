@@ -566,7 +566,7 @@ export const SocialStudio: React.FC<SocialStudioProps> = ({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                   {activeDraft.caption && (
                     <button
                       type="button"

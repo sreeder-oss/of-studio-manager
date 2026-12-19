@@ -37,8 +37,28 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   color: var(--text-primary);
-  max-width: 1320px;
+  width: 100%;
+  max-width: 1280px;
+  min-width: 0;
   margin: 0 auto;
+  overflow-x: clip;
+  padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.of-growth-root *,
+.of-growth-root *::before,
+.of-growth-root *::after {
+  box-sizing: border-box;
+}
+
+.of-growth-root .two-col > *,
+.of-growth-root .two-col-equal > *,
+.of-growth-root .three-col > *,
+.of-growth-root .surface,
+.of-growth-root .surface-subtle,
+.of-growth-root .output-block {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .of-growth-root code {
@@ -489,11 +509,19 @@
 
 .of-growth-root .output-pre {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
   font-family: inherit;
   font-size: 13.5px;
   line-height: 1.62;
   margin: 0;
   color: var(--text-primary);
+}
+
+.of-growth-root .mono {
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .of-growth-root .audit-item {
@@ -529,5 +557,66 @@
   .of-growth-root .two-col-equal,
   .of-growth-root .three-col {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .of-growth-root .page-header {
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  .of-growth-root .page-title {
+    font-size: 22px;
+  }
+
+  .of-growth-root .page-subtitle {
+    font-size: 12.5px;
+  }
+
+  .of-growth-root .surface {
+    padding: 14px;
+    border-radius: 14px;
+  }
+
+  .of-growth-root .surface-subtle,
+  .of-growth-root .output-block {
+    padding: 12px;
+  }
+
+  .of-growth-root .segmented {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .of-growth-root .segmented-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .of-growth-root .btn {
+    min-height: 44px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .of-growth-root .btn-sm {
+    min-height: 40px;
+    padding: 8px 12px;
+  }
+
+  .of-growth-root .input,
+  .of-growth-root .textarea,
+  .of-growth-root .select {
+    font-size: 16px;
+  }
+
+  .of-growth-root .media-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }

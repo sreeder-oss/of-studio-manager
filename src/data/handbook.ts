@@ -56,7 +56,7 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.20';
+export const HANDBOOK_VERSION = 'v1.21';
 export const HANDBOOK_LAST_UPDATED = 'December 19, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
@@ -549,6 +549,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-19',
+    version: 'v1.21',
+    summary:
+      'Growth Studio Mobile QA Parity: fixed horizontal overflow after post generation on 360px/375px screens by enforcing min-width: 0 containment, overflow-wrap: anywhere on captions/hashtags, responsive mobile surface padding, 16px anti-zoom inputs, 44px touch targets, safe-area bottom clearance, and wrapped header action buttons.',
+    chaptersUpdated: ['02'],
+  },
   {
     date: '2026-12-19',
     version: 'v1.20',
