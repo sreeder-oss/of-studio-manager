@@ -29,7 +29,7 @@ export const DRIVE_FOLDERS: DriveFolderMeta[] = [
     "key": "recent-uploads",
     "label": "New / Root Uploads",
     "folderId": "1_yABek03OvKvQQhK-eu3GA5XOBsic0RC",
-    "count": 5
+    "count": 7
   },
   {
     "key": "fireplaces-range-hoods",
@@ -82,6 +82,28 @@ export const DRIVE_FOLDERS: DriveFolderMeta[] = [
 ];
 
 export const SEED_DRIVE_MEDIA: DriveMediaItem[] = [
+  {
+    "id": "1-aAlVjmjXswhwLBnSyUz4AvS64zboMRA",
+    "name": "image-1797784271885.jpg",
+    "title": "Microcement Shower Wall Assembly \u2014 7-Layer Waterproofing System",
+    "category": "recent-uploads",
+    "categoryLabel": "New / Root Uploads",
+    "mimeType": "image/jpeg",
+    "isVideo": false,
+    "driveUrl": "https://drive.google.com/file/d/1-aAlVjmjXswhwLBnSyUz4AvS64zboMRA/view",
+    "thumbnailUrl": "/outreach-thumbs/1-aAlVjmjXswhwLBnSyUz4AvS64zboMRA.jpg"
+  },
+  {
+    "id": "1bpXtjtdNY1kaQ_YiOZHGuNcVkedPCETG",
+    "name": "image_60367c7d-59c8-4513-b8e6-b283054e69ad.jpg",
+    "title": "Seamless Microcement Shower \u2014 Vertical IG Story & Reel Card",
+    "category": "recent-uploads",
+    "categoryLabel": "New / Root Uploads",
+    "mimeType": "image/jpeg",
+    "isVideo": false,
+    "driveUrl": "https://drive.google.com/file/d/1bpXtjtdNY1kaQ_YiOZHGuNcVkedPCETG/view",
+    "thumbnailUrl": "/outreach-thumbs/1bpXtjtdNY1kaQ_YiOZHGuNcVkedPCETG.jpg"
+  },
   {
     "id": "1tVeXqcJ9GfvhmocF3d301OSdS2Z0VJGT",
     "name": "micro-cement_info.jpeg",

@@ -56,8 +56,8 @@ export interface HandbookChangelogEntry {
   chaptersUpdated: string[];
 }
 
-export const HANDBOOK_VERSION = 'v1.21';
-export const HANDBOOK_LAST_UPDATED = 'December 19, 2026';
+export const HANDBOOK_VERSION = 'v1.22';
+export const HANDBOOK_LAST_UPDATED = 'December 20, 2026';
 
 export const HANDBOOK_CHAPTERS: HandbookChapter[] = [
   {
@@ -549,6 +549,13 @@ export const HANDBOOK_INDEX_TERMS: HandbookIndexEntry[] = [
 ];
 
 export const HANDBOOK_CHANGELOG: HandbookChangelogEntry[] = [
+  {
+    date: '2026-12-20',
+    version: 'v1.22',
+    summary:
+      'Growth Studio Media Sync (102 Assets): synced 2 new microcement assets from Organic Finishes - Outreach/ — the 7-Layer Microcement Shower Wall Assembly architectural infographic and the Seamless Microcement Shower vertical IG Story/Reel card — to the top of New / Root Uploads.',
+    chaptersUpdated: ['02'],
+  },
   {
     date: '2026-12-19',
     version: 'v1.21',
