@@ -594,7 +594,7 @@ function renderTiers(ctx: RenderCtx, y: number): number {
       3: { cellWidth: 70 },
     },
   });
-  // @ts-expect-error
+  // @ts-expect-error jspdf-autotable attaches lastAutoTable at runtime
   return (doc.lastAutoTable?.finalY ?? y) + 16;
 }
 

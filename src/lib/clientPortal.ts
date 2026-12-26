@@ -81,7 +81,7 @@ function getPortalEndpoint(): string {
 export function buildClientInvoiceUrl(publicToken: string, origin?: string): string {
   const base = (
     origin ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://of-manager.lovable.app')
+    (typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app')
   ).replace(/\/+$/, '');
   return `${base}/pay/${encodeURIComponent(publicToken)}`;
 }
@@ -90,7 +90,7 @@ export function buildClientInvoiceUrl(publicToken: string, origin?: string): str
 export function buildClientEstimateUrl(publicToken: string, origin?: string): string {
   const base = (
     origin ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://of-manager.lovable.app')
+    (typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app')
   ).replace(/\/+$/, '');
   return `${base}/proposal/${encodeURIComponent(publicToken)}`;
 }
@@ -162,7 +162,7 @@ export async function fetchPortalEstimate(token: string): Promise<PortalEstimate
 
 export async function startPortalInvoicePayment(token: string): Promise<string> {
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://of-manager.lovable.app';
+    typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app';
   const resp = await fetch(getPortalEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

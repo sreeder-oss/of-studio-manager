@@ -40,8 +40,8 @@ export const SignedLink: React.FC<{
     }
   };
   return (
-    <a href="#" onClick={onClick} className={className}>
+    <button type="button" onClick={onClick} className={className}>
       {children}
-    </a>
+    </button>
   );
 };

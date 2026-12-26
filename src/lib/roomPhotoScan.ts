@@ -91,7 +91,7 @@ Do NOT guess numeric square footage or dimensions — the craftsman measures exa
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://of-manager.lovable.app',
+      'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app',
       'X-Title': 'OF Studio Manager',
     },
     body: JSON.stringify({

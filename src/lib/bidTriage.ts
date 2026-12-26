@@ -134,7 +134,7 @@ function extractEstimatedSf(raw: string): number | null {
 }
 
 function extractBidDueDate(raw: string): string | null {
-  const labeled = raw.match(/(?:bid\s*due(?:\s*date)?|due\s*date|bids?\s*due|due)\s*[:\-]?\s*([A-Za-z0-9,/\-\s]{6,22})/i);
+  const labeled = raw.match(/(?:bid\s*due(?:\s*date)?|due\s*date|bids?\s*due|due)\s*[:-]?\s*([A-Za-z0-9,/\-\s]{6,22})/i);
   if (labeled) {
     const candidate = labeled[1].trim().split(/\n|\|/)[0].trim();
     const iso = candidate.match(/\d{4}-\d{2}-\d{2}/);
@@ -150,7 +150,7 @@ function extractBidDueDate(raw: string): string | null {
 }
 
 function extractCityState(raw: string): string | null {
-  const labeled = raw.match(/(?:location|city|address)\s*[:\-]\s*([A-Za-z\s.'-]+,\s*[A-Z]{2})/i);
+  const labeled = raw.match(/(?:location|city|address)\s*[:-]\s*([A-Za-z\s.'-]+,\s*[A-Z]{2})/i);
   if (labeled) return labeled[1].trim();
   const general = raw.match(/\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?,\s*(?:OK|KS|MO|AR|TX|CO|TN|NE|IA|LA|NM|AZ|CA|FL|NY|IL|GA|NC|SC|VA|WA|OR))\b/);
   return general ? general[1].trim() : null;
@@ -293,8 +293,8 @@ export function triageLocally(rawText: string): BidTriageResult {
           ? 'INVOICE_OR_FOLLOWUP'
           : 'NEW_PROJECT_INQUIRY';
 
-  const projMatch = text.match(/(?:project(?:\s+name)?|subject|re)\s*[:\-]\s*(?:invitation\s+to\s+bid\s*[:\-]\s*)?([^\n]{4,110})/i);
-  const gcMatch = text.match(/(?:general\s+contractor|gc|company|estimator|from)\s*[:\-]\s*([^\n<]{3,80})/i);
+  const projMatch = text.match(/(?:project(?:\s+name)?|subject|re)\s*[:-]\s*(?:invitation\s+to\s+bid\s*[:-]\s*)?([^\n]{4,110})/i);
+  const gcMatch = text.match(/(?:general\s+contractor|gc|company|estimator|from)\s*[:-]\s*([^\n<]{3,80})/i);
   const rawGc = gcMatch ? gcMatch[1].trim() : null;
   const gc_or_client_name =
     rawGc && !/planhub|buildingconnected|notifications/i.test(rawGc) ? rawGc : null;
@@ -417,7 +417,7 @@ async function callOpenRouterTriage(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': 'https://of-manager.lovable.app',
+      'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app',
       'X-Title': 'OF Studio Manager — Bid Triage',
     },
     body: JSON.stringify({

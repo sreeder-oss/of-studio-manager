@@ -40,6 +40,7 @@ const ContactDetail: React.FC = () => {
   const [isOutreachOpen, setIsOutreachOpen] = useState(false);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [enriching, setEnriching] = useState(false);
   const [formData, setFormData] = useState({
     name: '', email: '', phone: '', address: '', notes: '',
     type: 'Client' as ContactType, status: 'Active',
@@ -116,8 +117,6 @@ const ContactDetail: React.FC = () => {
       // global error toast
     }
   };
-
-  const [enriching, setEnriching] = useState(false);
 
   const sentInfo = isPotential ? getOutreachSentInfo(contact.notes) : { sent: false, lastSentDate: null, count: 0 };
 

@@ -115,7 +115,7 @@ export async function createStripePayLink(params: {
   amount: number;
   paymentMode: StripePaymentMode;
 }): Promise<CachedPayLink> {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://of-manager.lovable.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app';
   const { data, error } = await supabase.functions.invoke('stripe-checkout', {
     body: {
       action: 'create_session',

@@ -51,7 +51,7 @@ export function cleanTranscriptText(raw: string): string {
     })
     .map((line) =>
       // Strip inline Scriptivox timestamps like [00:01:24] or (01:24)
-      line.replace(/^[\[(]\d{1,2}:\d{2}(?::\d{2})?[\])]\s*/, ''),
+      line.replace(/^[[(]\d{1,2}:\d{2}(?::\d{2})?[\])]\s*/, ''),
     );
 
   return lines.join('\n').trim();
