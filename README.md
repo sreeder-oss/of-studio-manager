@@ -40,4 +40,14 @@ npm run lint
 npm run build
 ```
 
-Deploy `dist/` to Cloudflare Pages, Vercel, or Netlify with `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_APP_URL` set in platform environment variables (`public/_redirects` provides SPA deep-link fallback).
+## Deploy to Google Cloud Run
+
+Hosted on Google Cloud Run (`dub-program-8skhn`, `us-east1`) serving the prebuilt `dist/` bundle with SPA deep-link fallback (`server.mjs` for `--no-build --run-upload`, plus `Dockerfile` + `nginx.conf` for Docker/Cloud Build):
+
+```sh
+npm run build
+CLOUDSDK_CORE_INTERACTIVE_UX_STYLE=OFF gcloud alpha run deploy of-studio-manager \
+  --project=dub-program-8skhn --source . --no-build --base-image=nodejs22 \
+  --run-upload --command="node,server.mjs" --region=us-east1 \
+  --allow-unauthenticated --labels=managed-by=antigravity --quiet
+```

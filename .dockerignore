@@ -1,0 +1,17 @@
+node_modules
+.git
+.env
+.env.*
+!.env.example
+.audit
+src
+supabase
+public
+*.md
+*.ts
+*.tsx
+*.js
+*.mjs
+*.json
+*.html
+!dist/**

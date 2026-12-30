@@ -1,0 +1,15 @@
+.git/
+.env
+.env.*
+!.env.example
+node_modules/
+.audit/
+.vscode/
+.idea/
+coverage/
+*.log
+*.map
+*.tsbuildinfo
+src/
+supabase/
+public/
