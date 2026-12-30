@@ -417,7 +417,7 @@ async function callOpenRouterTriage(
     headers: {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
-      'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app',
+      'HTTP-Referer': typeof window !== 'undefined' ? window.location.origin : (import.meta.env.VITE_APP_URL || 'https://app.organicfinishesllc.org'),
       'X-Title': 'OF Studio Manager — Bid Triage',
     },
     body: JSON.stringify({

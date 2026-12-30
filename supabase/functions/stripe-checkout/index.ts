@@ -16,7 +16,7 @@ function json(status: number, body: unknown) {
 }
 
 function normalizeOrigin(raw?: string): string {
-  const fallback = "https://of-manager.lovable.app";
+  const fallback = (Deno.env.get("APP_ORIGIN") ?? "https://app.organicfinishesllc.org").replace(/\/+$/, "");
   if (!raw || typeof raw !== "string") return fallback;
   try {
     const u = new URL(raw);
@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
     return json(503, {
       code: "STRIPE_NOT_CONFIGURED",
       error:
-        "Stripe is not configured yet. Add STRIPE_SECRET_KEY in Supabase / Lovable Cloud Edge Function Secrets.",
+        "Stripe is not configured yet. Add STRIPE_SECRET_KEY in Supabase Edge Function Secrets.",
     });
   }
 

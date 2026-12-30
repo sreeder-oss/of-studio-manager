@@ -71,9 +71,7 @@ export interface PortalEstimateResponse {
 }
 
 function getPortalEndpoint(): string {
-  const base = (
-    import.meta.env.VITE_SUPABASE_URL || 'https://wwjurediefydrhtbwuhf.supabase.co'
-  ).replace(/\/+$/, '');
+  const base = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   return `${base}/functions/v1/client-portal`;
 }
 
@@ -81,7 +79,7 @@ function getPortalEndpoint(): string {
 export function buildClientInvoiceUrl(publicToken: string, origin?: string): string {
   const base = (
     origin ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app')
+    (typeof window !== 'undefined' ? window.location.origin : (import.meta.env.VITE_APP_URL || 'https://app.organicfinishesllc.org'))
   ).replace(/\/+$/, '');
   return `${base}/pay/${encodeURIComponent(publicToken)}`;
 }
@@ -90,7 +88,7 @@ export function buildClientInvoiceUrl(publicToken: string, origin?: string): str
 export function buildClientEstimateUrl(publicToken: string, origin?: string): string {
   const base = (
     origin ||
-    (typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app')
+    (typeof window !== 'undefined' ? window.location.origin : (import.meta.env.VITE_APP_URL || 'https://app.organicfinishesllc.org'))
   ).replace(/\/+$/, '');
   return `${base}/proposal/${encodeURIComponent(publicToken)}`;
 }
@@ -162,7 +160,7 @@ export async function fetchPortalEstimate(token: string): Promise<PortalEstimate
 
 export async function startPortalInvoicePayment(token: string): Promise<string> {
   const origin =
-    typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app';
+    typeof window !== 'undefined' ? window.location.origin : (import.meta.env.VITE_APP_URL || 'https://app.organicfinishesllc.org');
   const resp = await fetch(getPortalEndpoint(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

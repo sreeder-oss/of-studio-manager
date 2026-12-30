@@ -64,7 +64,7 @@ export function formatDocuSignStatus(status: string | null): { label: string; to
 
 /** Build the public DocuSign Connect 2.0 webhook endpoint URL for this Supabase project. */
 export function getDocuSignWebhookUrl(): string {
-  const base = (import.meta.env.VITE_SUPABASE_URL || 'https://wwjurediefydrhtbwuhf.supabase.co').replace(/\/+$/, '');
+  const base = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   return `${base}/functions/v1/docusign-webhook`;
 }
 

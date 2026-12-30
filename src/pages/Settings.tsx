@@ -333,7 +333,7 @@ const Settings: React.FC = () => {
           )}
 
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Secret keys live securely in <span className="font-semibold text-foreground">Supabase / Lovable Cloud → Edge Function Secrets</span> (<code className="text-[10px]">STRIPE_SECRET_KEY</code> and <code className="text-[10px]">STRIPE_WEBHOOK_SECRET</code>) — never stored in the browser.
+            Secret keys live securely in <span className="font-semibold text-foreground">Supabase → Edge Function Secrets</span> (<code className="text-[10px]">STRIPE_SECRET_KEY</code> and <code className="text-[10px]">STRIPE_WEBHOOK_SECRET</code>) — never stored in the browser.
           </p>
 
           <div className="space-y-1">

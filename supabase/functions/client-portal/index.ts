@@ -18,7 +18,7 @@ function json(status: number, body: unknown) {
 }
 
 function normalizeOrigin(raw?: string): string {
-  const fallback = "https://of-manager.lovable.app";
+  const fallback = (Deno.env.get("APP_ORIGIN") ?? "https://app.organicfinishesllc.org").replace(/\/+$/, "");
   if (!raw || typeof raw !== "string") return fallback;
   try {
     const u = new URL(raw);

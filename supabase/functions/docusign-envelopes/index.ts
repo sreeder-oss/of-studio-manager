@@ -101,7 +101,8 @@ async function getAccessToken(env: DocuSignEnv): Promise<{ token: string; authMe
   if (!tokenResp.ok || !tokenData?.access_token) {
     const errCode = String(tokenData?.error ?? "");
     if (errCode === "consent_required") {
-      const consentUrl = `https://${authHost}/oauth/auth?response_type=code&scope=signature%20impersonation&client_id=${encodeURIComponent(integrationKey)}&redirect_uri=${encodeURIComponent("https://of-manager.lovable.app/settings")}`;
+      const appOrigin = (Deno.env.get("APP_ORIGIN") ?? "https://app.organicfinishesllc.org").replace(/\/+$/, "");
+      const consentUrl = `https://${authHost}/oauth/auth?response_type=code&scope=signature%20impersonation&client_id=${encodeURIComponent(integrationKey)}&redirect_uri=${encodeURIComponent(`${appOrigin}/settings`)}`;
       throw new Error(`DocuSign individual consent required before JWT signing. Grant consent once at: ${consentUrl}`);
     }
     throw new Error(

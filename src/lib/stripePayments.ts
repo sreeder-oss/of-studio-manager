@@ -39,7 +39,7 @@ export function paymentModeLabel(mode: StripePaymentMode): string {
 
 /** Build the public Stripe webhook endpoint URL for this Supabase project. */
 export function getStripeWebhookUrl(): string {
-  const base = (import.meta.env.VITE_SUPABASE_URL || 'https://wwjurediefydrhtbwuhf.supabase.co').replace(/\/+$/, '');
+  const base = String(import.meta.env.VITE_SUPABASE_URL || '').replace(/\/+$/, '');
   return `${base}/functions/v1/stripe-webhook`;
 }
 
@@ -115,7 +115,7 @@ export async function createStripePayLink(params: {
   amount: number;
   paymentMode: StripePaymentMode;
 }): Promise<CachedPayLink> {
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://of-studio-manager.lovable.app';
+  const origin = typeof window !== 'undefined' ? window.location.origin : (import.meta.env.VITE_APP_URL || 'https://app.organicfinishesllc.org');
   const { data, error } = await supabase.functions.invoke('stripe-checkout', {
     body: {
       action: 'create_session',

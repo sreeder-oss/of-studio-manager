@@ -7,11 +7,11 @@ import {
 
 describe('clientPortal helpers', () => {
   it('builds clean branded public invoice and proposal URLs', () => {
-    expect(buildClientInvoiceUrl('abc123def456', 'https://of-manager.lovable.app')).toBe(
-      'https://of-manager.lovable.app/pay/abc123def456',
+    expect(buildClientInvoiceUrl('abc123def456', 'https://app.organicfinishesllc.org')).toBe(
+      'https://app.organicfinishesllc.org/pay/abc123def456',
     );
-    expect(buildClientEstimateUrl('abc123def456', 'https://of-manager.lovable.app/')).toBe(
-      'https://of-manager.lovable.app/proposal/abc123def456',
+    expect(buildClientEstimateUrl('abc123def456', 'https://app.organicfinishesllc.org/')).toBe(
+      'https://app.organicfinishesllc.org/proposal/abc123def456',
     );
   });
 

@@ -16,7 +16,6 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1/chat/completions";
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const DEEPSEEK_URL = "https://api.deepseek.com/chat/completions";
 /** Primary model for all assistant calls (deterministic scope extraction). */
@@ -39,9 +38,11 @@ interface AITarget {
   extraHeaders: Record<string, string>;
 }
 
+const APP_ORIGIN = (Deno.env.get("APP_ORIGIN") ?? "https://app.organicfinishesllc.org").replace(/\/+$/, "");
+
 const OPENROUTER_HEADERS: Record<string, string> = {
-  "HTTP-Referer": "https://of-manager.lovable.app",
-  "X-Title": "OF Manager",
+  "HTTP-Referer": APP_ORIGIN,
+  "X-Title": "OF Studio Manager",
 };
 
 function resolveAITargets(

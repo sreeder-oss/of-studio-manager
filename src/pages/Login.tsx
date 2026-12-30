@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { lovable } from '@/integrations/lovable';
+import { supabase } from '@/integrations/supabase/client';
 import { useAuth, PRIVATE_FLAG } from '@/contexts/AuthContext';
 import logoSrc from '@/assets/of-letters.svg';
 
@@ -29,18 +29,14 @@ const Login: React.FC = () => {
     setLoading(true);
     setError('');
     const redirectTo = `${window.location.origin}${fromPath}`;
-    const result = await lovable.auth.signInWithOAuth('google', {
-      redirectTo,
-      redirect_uri: redirectTo,
-    } as any);
+    const { error: signInError } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo },
+    });
 
-    if (result.error) {
+    if (signInError) {
       setError('Sign in failed. Please try again.');
       setLoading(false);
-      return;
-    }
-
-    if (result.redirected) {
       return;
     }
   };
